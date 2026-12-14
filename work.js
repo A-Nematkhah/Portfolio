@@ -13,6 +13,148 @@ function createGallery(){
   let position=0,goal=0,announced=-1,drag=null,swiped=false,animation=0;
   let W,H,card,base,step,ratio,ready=false;
 
+  // Keep the original media order and captions intact in each project.
+  // Choose the thumbnail separately, using a matched poster/clip for motion.
+  const choices={
+    'robot-path-planning':[0,'cover'],
+    'legbelt':[0,'cover'],
+    'airintel':[1,'cover'],
+    'housingless-stand-motion':['mill','mill'],
+    'iris-cap-mechanism':['iris','iris'],
+    'start-stop-shear':['shear','shear'],
+    'sliding-mode-manipulator':['arm','arm','#999'],
+    'housingless-rolling-stand':[0,'drawing'],
+    'winch-assembly':[0,'drawing'],
+    'plc-automation':['plc','cover'],
+    'ev-analysis':[4,'diagram'],
+    'hydraulic-circuit-sim':['hydraulic','circuit'],
+    'pneumatic-sequence-control':['pneumatic','circuit'],
+    'a-b-nonstop-cycle':['ab','circuit'],
+    'production-line-project':[0,'schedule'],
+    'honda-cub-ev-msp':[1,'drawing']
+  };
+  const covers=new Map(projects.map(p=>{
+    const [key,kind,matte='#fff']=choices[p.slug]||[0,'drawing'];
+    const file=typeof key==='string'?'videos/preview-'+key:null;
+    return [p,{kind,matte,poster:file?file+'.webp':p.paths[key],clip:file&&file+'.mp4'}];
+  }));
+  // Only one muted decoder runs, whether the visitor is in the index or the reel.
+  const touch=matchMedia('(hover: none) and (pointer: coarse)');
+  const screen=document.createElement('div');
+  screen.className='reel-preview';
+  screen.setAttribute('aria-hidden','true');
+  reel.append(screen);
+  let live=null,pending=0,reviewFrame=0,highlight=null;
+  function videoBadge(){
+    const badge=document.createElement('span');
+    badge.className='has-video';
+    badge.setAttribute('role','img');
+    badge.setAttribute('aria-label',tr('Includes video','دارای ویدیو'));
+    badge.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1L15 8L3 15Z" fill="white"/></svg>';
+    return badge;
+  }
+  function stopPreview(){
+    clearTimeout(pending);
+    if(!live)return;
+    const {host,video}=live;
+    live=null;
+    host.classList.remove('playing');
+    if(video){
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      video.remove();
+    }
+  }
+  function showPreview(host,p){
+    const src=p&&covers.get(p).clip;
+    if(!src||!host)return stopPreview();
+    if(live?.host===host&&live.src===src)return;
+    stopPreview();
+    const run=live={host,src};
+    // Ignore brief pointer crossings and flicks through the index.
+    pending=setTimeout(()=>{
+      if(live!==run||!host.isConnected)return;
+      const video=run.video=document.createElement('video');
+      video.defaultMuted=true;
+      video.muted=true;
+      video.playsInline=true;
+      video.loop=true;
+      video.disablePictureInPicture=true;
+      video.className='preview-clip';
+      video.setAttribute('aria-hidden','true');
+      video.addEventListener('playing',()=>{
+        if(live===run)host.classList.add('playing');
+      },{once:true});
+      host.append(video);
+      video.src=src;
+      video.play().catch(()=>{if(live===run)stopPreview()});
+    },touch.matches?260:90);
+  }
+  function review(){
+    reviewFrame=0;
+    if(still||document.hidden||detail.open||document.body.classList.contains('menu-open'))return stopPreview();
+    if(touch.matches&&navigator.connection?.saveData)return stopPreview();
+    const auto=touch.matches;
+    if(grid.open){
+      let tile=tiles.querySelector('button:hover')||tiles.querySelector('button:focus-visible');
+      if(auto){
+        // Touch screens have no hover. Use just the closest visible video.
+        let best=Infinity;
+        tile=null;
+        for(const candidate of tiles.querySelectorAll('.with-video')){
+          const box=candidate.querySelector('.print').getBoundingClientRect();
+          const distance=Math.abs((box.top+box.bottom)/2-innerHeight/2);
+          if(box.top>=head.offsetHeight&&box.bottom<=innerHeight&&distance<best){
+            tile=candidate;best=distance;
+          }
+        }
+      }
+      if(tile){
+        const host=tile.querySelector('.print'),rect=host.getBoundingClientRect();
+        if(rect.top<innerHeight&&rect.bottom>head.offsetHeight)return showPreview(host,list[+tile.dataset.index]);
+      }
+    }else if(!animation&&!drag&&highlight&&(auto||inspect.matches(':hover,:focus-visible'))){
+      const rect=screen.getBoundingClientRect();
+      const visible=Math.min(innerHeight,rect.bottom)-Math.max(head.offsetHeight,rect.top);
+      if(visible>rect.height*(auto ? .7 : 0))return showPreview(screen,highlight);
+    }
+    stopPreview();
+  }
+  function queueReview(){
+    if(!reviewFrame)reviewFrame=requestAnimationFrame(review);
+  }
+  function watch(target){
+    for(const event of ['pointerenter','pointerleave','focus','blur'])target.addEventListener(event,queueReview);
+  }
+  watch(inspect);
+  grid.addEventListener('scroll',queueReview,{passive:true});
+  document.addEventListener('visibilitychange',()=>document.hidden?stopPreview():queueReview());
+  document.addEventListener('close',queueReview,true);
+  addEventListener('pagehide',stopPreview);
+  addEventListener('pageshow',queueReview);
+  function setHighlight(p){
+    stopPreview();
+    const cover=covers.get(p);
+    highlight=cover.clip?p:null;
+    screen.replaceChildren();
+    screen.hidden=!highlight;
+    if(highlight){
+      screen.className='reel-preview '+cover.kind;
+      screen.style.setProperty('--matte',cover.matte);
+      screen.append(videoBadge());
+    }
+    queueReview();
+  }
+  // Match the silhouette of the centered canvas panel using a native video layer.
+  function fitScreen(){
+    const lift=.41*base*(card/(2*W))**2;
+    const h=base+2*lift, r=Math.min(9,card*.02);
+    screen.style.height=h+'px';
+    screen.style.clipPath='path("M0 '+r+' Q0 0 '+r+' 0 Q'+card/2+' '+2*lift+' '+(card-r)+' 0 Q'+card+' 0 '+card+' '+r+
+      ' V'+(h-r)+' Q'+card+' '+h+' '+(card-r)+' '+h+' Q'+card/2+' '+(h-2*lift)+' '+r+' '+h+' Q0 '+h+' 0 '+(h-r)+' Z")';
+  }
+
   // Cache the sharp and defocused versions of only nearby projects.
   function texture(p){
     if(textures.has(p))return textures.get(p);
@@ -22,7 +164,7 @@ function createGallery(){
     img.decoding='async';
     img.onload=()=>{
       if(textures.get(p)!==tex)return;
-      const photo=!!thumbType(p), w=Math.round(card*ratio), h=Math.round(base*ratio);
+      const coverInfo=covers.get(p), photo=coverInfo.kind==='cover', w=Math.round(card*ratio), h=Math.round(base*ratio);
       const flat=document.createElement('canvas');
       flat.width=w;flat.height=h;
       const brush=flat.getContext('2d');
@@ -30,7 +172,7 @@ function createGallery(){
       const limit=['legbelt','airintel','robot-path-planning'].includes(p.slug)?1.84:1.48;
       const fit=photo&&cover/contain<limit?cover:contain;
       const width=img.width*fit,height=img.height*fit;
-      brush.fillStyle='#f3f3f2';
+      brush.fillStyle=coverInfo.matte;
       brush.fillRect(0,0,w,h);
       if(photo&&fit!==cover){
         brush.save();
@@ -52,7 +194,7 @@ function createGallery(){
       tex.flat=flat;tex.soft=soft;
       paint();
     };
-    img.src=p.paths[0];
+    img.src=covers.get(p).poster;
     return tex;
   }
   // All panels share a cylindrical projection. Recompute the silhouette
@@ -94,6 +236,7 @@ function createGallery(){
     const i=current();
     if(i===announced)return;
     announced=i;
+    setHighlight(list[i]);
     const item=nameOf(list[i]);
     title.textContent=item.title.replace(' - ',' — ');
     $('#work-tag').textContent=item.tag;
@@ -136,15 +279,17 @@ function createGallery(){
     step=card+W*(narrow?.025:.033);
     reel.style.setProperty('--span',card+'px');
     reel.style.setProperty('--frame',base+'px');
-    textures.clear();paint();
+    fitScreen();textures.clear();paint();queueReview();
   }
   function select(i){
     cancelAnimationFrame(animation);animation=0;
-    position=goal=i;drag=null;reel.classList.remove("dragging");paint();
+    position=goal=i;drag=null;reel.classList.remove("dragging","moving");paint();queueReview();
   }
   function settle(target){
+    stopPreview();
     cancelAnimationFrame(animation);
     if(still||Math.abs(target-position)<.003)return select(wrap(target));
+    reel.classList.add("moving");
     const from=position;
     goal=target;
     const start=performance.now(),duration=Math.min(620,310+180*Math.abs(target-from));
@@ -162,19 +307,20 @@ function createGallery(){
   previous.onclick=before.onclick=()=>move(-1);next.onclick=after.onclick=()=>move(1);
   inspect.onclick=$('.work-open').onclick=title.onclick=()=>openSheet(current(),false);
   function showTiles(){
+    stopPreview();
     tiles.replaceChildren(...list.map((project,j)=>{
       const tile=document.createElement('button'),item=nameOf(project);
       tile.dataset.index=j;
       tile.setAttribute('aria-haspopup','dialog');
-      tile.innerHTML='<div class="print '+thumbType(project)+'"><img loading="lazy" alt="" src="'+project.paths[0]+'"></div>'+
+      const cover=covers.get(project);
+      tile.innerHTML='<div class="print '+cover.kind+'"><img loading="lazy" decoding="async" alt="" src="'+cover.poster+'"></div>'+
         '<span>'+item.title.replace(' - ',' — ')+'</span><small>'+item.tag+'</small>';
-      if(project.paths.some(url=>url.endsWith('.mp4'))){
-        const badge=document.createElement('span');
-        badge.className='has-video';
-        badge.setAttribute('role','img');
-        badge.setAttribute('aria-label',tr('Includes video','دارای ویدیو'));
-        badge.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1L15 8L3 15Z" fill="white"/></svg>';
-        tile.querySelector('.print').append(badge);
+      const print=tile.querySelector('.print');
+      print.style.setProperty('--matte',cover.matte);
+      if(cover.clip){
+        tile.className='with-video';
+        print.append(videoBadge());
+        watch(tile);
       }
       tile.onclick=()=>openSheet(j,false);
       if(current()===j)tile.setAttribute('aria-current','true');
@@ -189,7 +335,7 @@ function createGallery(){
   };
   jump.onclick=()=>{
     showTiles();
-    grid.showModal();
+    grid.showModal();queueReview();
     grid.scrollTop=0;
     if(!still)tiles.animate([{opacity:0,translate:'0 20px'},{opacity:1,translate:'0 0'}],{duration:320,easing:'ease-out'});
   };
@@ -205,7 +351,7 @@ function createGallery(){
     previous.setAttribute('aria-label',tr('Previous project','پروژهٔ قبلی'));
     next.setAttribute('aria-label',tr('Next project','پروژهٔ بعدی'));
     previous.hidden=next.hidden=list.length<2;
-    announced=-1;select(i);if(grid.open)showTiles();
+    announced=-1;select(i);if(grid.open)showTiles();queueReview();
   }
   document.addEventListener('keydown',ev=>{
     if(grid.open||detail.open||document.body.classList.contains('menu-open')||ev.target.tagName==='SELECT'||ev.altKey||ev.metaKey||ev.ctrlKey)return;
@@ -217,6 +363,7 @@ function createGallery(){
   });
   reel.onpointerdown=e=>{
     if(!e.isPrimary||e.button!==0||list.length<2)return;
+    stopPreview();
     swiped=false;
     e.target.setPointerCapture(e.pointerId);
     drag={id:e.pointerId,x:e.clientX,y:e.clientY};
@@ -237,7 +384,7 @@ function createGallery(){
     const dx=(drag.x-e.clientX)*direction();
     const origin=drag.origin;
     drag=null;reel.classList.remove('dragging');
-    if(!swiped)return;
+    if(!swiped){queueReview();return}
     let target=Math.round(position);
     if(e.type==='pointerup'&&Math.abs(dx)>Math.min(55,step*.16)&&target===Math.round(origin))target+=Math.sign(dx);
     settle(target);
@@ -257,11 +404,13 @@ function createGallery(){
   function enter(view){
     const box=section.getBoundingClientRect();
     if(!ready&&box.top<view*1.9){ready=true;layout();paint()}
+    if(live||grid.open||highlight)queueReview();
     if(box.bottom<0||box.top>view)return;
     const progress=still?0:Math.max(-1,Math.min(1,box.top/view));
     canvas.style.transform='scale('+(1-.19*Math.abs(progress))+')';
+    screen.style.transform=canvas.style.transform;
     section.style.setProperty('--drift',progress*24+'%');
   }
   new ResizeObserver(layout).observe(reel);
-  return {refresh,current,select,enter};
+  return {refresh,current,select,enter,stopPreview};
 }

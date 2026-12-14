@@ -13,7 +13,6 @@ const tr=(a,b)=>fa?b:a;
 const nameOf=p=>d.projects.items[p.slug];
 const detail=$('#detail'), sheet=$('.sheet');
 const head=$('#head'), nav=$('#navigation'), menu=$('#menu');
-const thumbType=p=>['legbelt','airintel','housingless-stand-motion','iris-cap-mechanism','start-stop-shear','robot-path-planning'].includes(p.slug)?'cover':'';
 const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Tehran',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
 function tick(){ $('.location time').textContent=clock.format(new Date()) }
 tick();setInterval(tick,1000);
@@ -126,6 +125,7 @@ $('#category').onchange=ev=>{
 };
 function openSheet(i,cert,source=list){
   if(i<0)return;
+  gallery.stopPreview();
   sheet.querySelector('video')?.pause();
   index=i;slide=0;
   const ref=cert?credentials[i]:source[i];

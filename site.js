@@ -105,7 +105,7 @@ $('#language').onclick=()=>{
 };
 // Share the same sequence across the reel, index, filters and detail views.
 const workOrder=[
-  'legbelt','airintel','housingless-stand-motion',
+  'legbelt','modular-conveyor','airintel','checkweigher-rejector','housingless-stand-motion',
   'iris-cap-mechanism','start-stop-shear','sliding-mode-manipulator','housingless-rolling-stand',
   'winch-assembly','plc-automation','ev-analysis','hydraulic-circuit-sim',
   'pneumatic-sequence-control','a-b-nonstop-cycle','production-line-project','honda-cub-ev-msp'
@@ -132,9 +132,12 @@ function openSheet(i,cert,source=list){
   const t=cert?d.certificates.items[ref.key]:nameOf(ref);
   const paths=cert?[ref.img]:ref.paths;
   const c=d.certificates;
+  const postLink=ref.linkedin?
+    '<a class="text-link project-source" href="'+ref.linkedin+'" target="_blank" rel="noopener noreferrer">'+
+    tr('View post on LinkedIn','مشاهدهٔ پست در لینکدین')+'<span aria-hidden="true">↗</span></a>':'';
   const details=cert?
     '<p>'+c.instructedBy.replace('{name}',t.instructor)+'</p><p>'+t.issued+'</p><a class="text-link" target="_blank" rel="noopener" href="'+ref.url+'">'+c.verify+'</a>':
-    '<p>'+t.desc+'</p>'+(ref.slug==='legbelt'?'<ul>'+d.features.map(f=>'<li>'+f+'</li>').join('')+'</ul>':'')+'<div class="tech"><h3 class="mono">'+tr('Tools & methods','ابزارها و روش‌ها')+'</h3><p>'+t.tool+'</p></div>';
+    '<p>'+t.desc+'</p>'+(ref.slug==='legbelt'?'<ul>'+d.features.map(f=>'<li>'+f+'</li>').join('')+'</ul>':'')+'<div class="tech"><h3 class="mono">'+tr('Tools & methods','ابزارها و روش‌ها')+'</h3><p>'+t.tool+'</p></div>'+postLink;
   const total=cert?credentials.length:source.length;
   detail.classList.toggle('case',!cert);
   if(!cert)gallery.select(i);

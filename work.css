@@ -169,3 +169,8 @@ html[dir=rtl] #work-title{line-height:1.5}
 .tiles .print{isolation:isolate}
 .reel-preview.playing:not(.cover){background:var(--matte)}
 .reel-preview:not(.cover) .preview-clip{height:var(--frame);top:50%;translate:0 -50%}
+
+#detail.case .project-source{margin-top:16px;min-height:44px;font-size:.95rem;gap:10px}
+.project-source span{color:var(--signal);font-size:1.2em;line-height:1;transition:transform .23s}
+[dir=rtl] .project-source span{scale:-1 1}
+.project-source:is(:hover,:focus-visible) span{transform:translate(2px,-2px)}

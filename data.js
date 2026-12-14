@@ -55,6 +55,24 @@ const portfolio = {
     },
     "projects": {
       "items": {
+        "modular-conveyor": {
+          "tag": "Industrial Automation",
+          "title": "Modular Curved Belt Conveyor",
+          "tool": "SolidWorks · Mechanical design · On-site installation",
+          "desc": "I designed a modular belt conveyor that curves around the production equipment and brings products to an inspection station. I modeled the frame, belt path and operator station in SolidWorks, then followed the design through fabrication and installation at the client’s facility.",
+          "media0": "The installed conveyor on the food processing line.",
+          "media1": "The curved belt path and inspection station in SolidWorks.",
+          "media2": "From the 3D model to the installed conveyor."
+        },
+        "checkweigher-rejector": {
+          "tag": "Machine Design",
+          "title": "Checkweigher with Rejector",
+          "tool": "SolidWorks · Modular design · Stainless steel",
+          "desc": "I designed a stainless-steel checkweigher for Supishi.Co. The rejector diverts off-weight products onto a side conveyor. Adjustable height and rejector positioning let the unit fit into an existing production line. The design has moved into manufacturing.",
+          "media0": "The main conveyor, operator station and lateral reject lane.",
+          "media1": "Operator view of the weighing station and control panel.",
+          "media2": "A closer look at the roller transfer and reject lane."
+        },
         "housingless-rolling-stand": {
           "tag": "3D Model",
           "title": "Housingless Rolling Stand",
@@ -496,6 +514,24 @@ const portfolio = {
     },
     "projects": {
       "items": {
+        "modular-conveyor": {
+          "tag": "اتوماسیون صنعتی",
+          "title": "نوار نقالهٔ منحنی با تسمهٔ مدولار",
+          "tool": "سالیدورکس · طراحی مکانیکی · نصب در محل",
+          "desc": "برای یک خط فرآوری مواد غذایی، نوار نقاله‌ای مدولار طراحی کردم که از بین تجهیزات خط عبور می‌کند و محصول را به ایستگاه بازرسی می‌رساند. شاسی، مسیر تسمه و ایستگاه اپراتور را در سالیدورکس مدل کردم و پروژه را تا ساخت و نصب در محل مشتری دنبال کردم.",
+          "media0": "نوار نقاله پس از نصب در خط فرآوری مواد غذایی.",
+          "media1": "مدل مسیر منحنی تسمه و ایستگاه بازرسی در سالیدورکس.",
+          "media2": "از مدل سه‌بعدی تا نصب نوار نقاله در کارخانه."
+        },
+        "checkweigher-rejector": {
+          "tag": "طراحی ماشین‌آلات",
+          "title": "چک‌ویر با مکانیزم جداسازی محصول",
+          "tool": "سالیدورکس · طراحی مدولار · فولاد زنگ‌نزن",
+          "desc": "برای شرکت Supishi، یک دستگاه کنترل وزن با سازهٔ استیل طراحی کردم. مکانیزم جداساز، محصولاتی را که وزنشان خارج از محدودهٔ مجاز است به مسیر جانبی هدایت می‌کند. ارتفاع دستگاه و موقعیت جداساز برای هماهنگی با خط تولید قابل تنظیم‌اند. این طرح وارد مرحلهٔ ساخت شده است.",
+          "media0": "مسیر اصلی، ایستگاه اپراتور و مسیر جانبی جداسازی محصول.",
+          "media1": "نمای دستگاه و پنل کنترل از سمت اپراتور.",
+          "media2": "جزئیات انتقال محصول روی غلتک‌ها و مسیر جانبی."
+        },
         "housingless-rolling-stand": {
           "tag": "مدل سه‌بعدی",
           "title": "استند نورد بدون هاوزینگ",
@@ -883,6 +919,26 @@ const portfolio = {
   }
 };
 const projects = [
+  {
+    "slug": "modular-conveyor",
+    "cat": 1,
+    "linkedin": "https://www.linkedin.com/posts/amirhossein-nematkhah_mechatronics-mechanicaldesign-industrialautomation-ugcPost-7521097979668377600-bNw6/",
+    "paths": [
+      "videos/preview-conveyor.webp",
+      "projects/conveyor-design.webp",
+      "videos/modular-conveyor.mp4"
+    ]
+  },
+  {
+    "slug": "checkweigher-rejector",
+    "cat": 1,
+    "linkedin": "https://www.linkedin.com/posts/amirhossein-nematkhah_mechanicalengineering-machinedesign-solidworks-ugcPost-7477289749611950080-xBI6/",
+    "paths": [
+      "projects/checkweigher-line.jpg",
+      "projects/checkweigher-operator.jpg",
+      "projects/checkweigher-transfer.jpg"
+    ]
+  },
   {
     "slug": "legbelt",
     "cat": 1,

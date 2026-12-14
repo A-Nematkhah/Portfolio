@@ -1,0 +1,267 @@
+'use strict';
+
+function createGallery(){
+  const section=$('#projects'), reel=$('.reel'), canvas=reel.querySelector('canvas');
+  const ctx=canvas.getContext('2d'), title=$('#work-title'), jump=$('#jump');
+  const previous=$('#preceding'), inspect=$('#inspect'), next=$('#following');
+  const grid=$('#index-grid'), tiles=$('.tiles'), before=$('#work-prev'), after=$('#work-next');
+  const gridFilter=$('#grid-category');
+  const textures=new Map();
+  const wrap=n=>(n%list.length+list.length)%list.length;
+  const current=()=>list.length?wrap(Math.round(position)):0;
+  const direction=()=>fa?-1:1;
+  let position=0,goal=0,announced=-1,drag=null,swiped=false,animation=0;
+  let W,H,card,base,step,ratio,ready=false;
+
+  // Cache the sharp and defocused versions of only nearby projects.
+  function texture(p){
+    if(textures.has(p))return textures.get(p);
+    const tex={};
+    textures.set(p,tex);
+    const img=new Image();
+    img.decoding='async';
+    img.onload=()=>{
+      if(textures.get(p)!==tex)return;
+      const photo=!!thumbType(p), w=Math.round(card*ratio), h=Math.round(base*ratio);
+      const flat=document.createElement('canvas');
+      flat.width=w;flat.height=h;
+      const brush=flat.getContext('2d');
+      const cover=Math.max(w/img.width,h/img.height),contain=Math.min(w/img.width,h/img.height);
+      const limit=['legbelt','airintel','robot-path-planning'].includes(p.slug)?1.84:1.48;
+      const fit=photo&&cover/contain<limit?cover:contain;
+      const width=img.width*fit,height=img.height*fit;
+      brush.fillStyle='#f3f3f2';
+      brush.fillRect(0,0,w,h);
+      if(photo&&fit!==cover){
+        brush.save();
+        brush.filter='blur(28px) brightness(.64)';
+        brush.drawImage(img,-.24*w,-.24*h,1.48*w,1.48*h);
+        brush.restore();
+      }
+      brush.imageSmoothingQuality='high';
+      brush.drawImage(img,(w-width)/2,(h-height)/2,width,height);
+      const soft=document.createElement('canvas');
+      soft.width=Math.ceil(card/4);soft.height=Math.ceil(base/4);
+      const blur=soft.getContext('2d');
+      blur.fillStyle='#111';blur.fillRect(0,0,soft.width,soft.height);
+      blur.filter=photo?'blur(.85px) brightness(.58)':'blur(1.5px) brightness(.34)';
+      // Fill the dim peripheral preview even for tall technical sheets.
+      // The focused drawing keeps its complete aspect ratio.
+      const fill=Math.max((soft.width+8)/img.width,(soft.height+8)/img.height);
+      blur.drawImage(img,(soft.width-img.width*fill)/2,(soft.height-img.height*fill)/2,img.width*fill,img.height*fill);
+      tex.flat=flat;tex.soft=soft;
+      paint();
+    };
+    img.src=p.paths[0];
+    return tex;
+  }
+  // All panels share a cylindrical projection. Recompute the silhouette
+  // in screen space so the curvature stays continuous while dragging.
+  function panel(left,tex,distance){
+    const right=left+card;
+    const edge=x=>H/2-base*.5*(1+.82*(x/W-.5)**2);
+    const r=Math.min(9,card*.02),a=left+r,b=right-r;
+    const control=2*edge((a+b)/2)-(edge(a)+edge(b))/2;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(a,edge(a));ctx.quadraticCurveTo((a+b)/2,control,b,edge(b));
+    ctx.quadraticCurveTo(right,edge(right),right,edge(right)+r);
+    ctx.lineTo(right,H-edge(right)-r);
+    ctx.quadraticCurveTo(right,H-edge(right),b,H-edge(b));
+    ctx.quadraticCurveTo((a+b)/2,H-control,a,H-edge(a));
+    ctx.quadraticCurveTo(left,H-edge(left),left,H-edge(left)-r);
+    ctx.lineTo(left,edge(left)+r);
+    ctx.quadraticCurveTo(left,edge(left),a,edge(a));
+    ctx.closePath();ctx.clip();
+    if(tex.flat){
+      const fade=cap((distance-.16)/.77);
+      const start=Math.max(0,Math.floor(-left*ratio)), end=Math.min(tex.flat.width,Math.ceil((W-left)*ratio));
+      const slice=drag||animation?6:1;
+      // Integer device-pixel boundaries avoid seams between image strips.
+      function project(img){
+        const scale=img.width/tex.flat.width;
+        for(let u=start;u<end;u+=slice){
+          const dx=Math.min(slice,end-u), y=edge(left+(u+dx*.5)/ratio)-1;
+          ctx.drawImage(img,u*scale,0,dx*scale,img.height,left+u/ratio,y,dx/ratio,H-2*y);
+        }
+      }
+      if(fade<1)project(tex.flat);
+      if(fade>0){ctx.globalAlpha=fade;project(tex.soft)}
+    }else{ctx.fillStyle='#1b1c1d';ctx.fill()}
+    ctx.restore();
+  }
+  function label(){
+    const i=current();
+    if(i===announced)return;
+    announced=i;
+    const item=nameOf(list[i]);
+    title.textContent=item.title.replace(' - ',' — ');
+    $('#work-tag').textContent=item.tag;
+    $('.track i').style.width=((i+1)*100/list.length)+'%';
+    inspect.setAttribute('aria-label',words.view+' — '+title.textContent);
+    const num=n=>n.toLocaleString(root.lang,{minimumIntegerDigits:2});
+    $$('.work-number').forEach(el=>el.textContent=num(i+1)+' / '+num(list.length));
+    for(const tile of tiles.children){
+      if(+tile.dataset.index===i)tile.setAttribute('aria-current','true');
+      else tile.removeAttribute('aria-current');
+    }
+  }
+  function paint(){
+    if(!list.length)return;
+    label();
+    if(!ready||!W)return;
+    ctx.clearRect(0,0,W,H);
+    const mid=Math.round(position), keep=new Set();
+    const count=list.length===1?0:2;
+    for(let k=mid-count;k<=mid+count;k++){
+      const p=list[wrap(k)],x=Math.round(((W-card)/2+(k-position)*step*direction())*ratio)/ratio;
+      keep.add(p);
+      if(x<W&&x+card>0)panel(x,texture(p),Math.abs(k-position));
+    }
+    for(const p of textures.keys())if(!keep.has(p))textures.delete(p);
+    if(count&&!drag&&!animation){
+      texture(list[wrap(mid+2)]);texture(list[wrap(mid-2)]);
+    }
+  }
+  function layout(){
+    const width=reel.clientWidth,height=reel.clientHeight;
+    if(W===width&&H===height)return;
+    W=width;H=height;
+    ratio=Math.min(devicePixelRatio||1,2,2200/W);
+    canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+    const narrow=W<760||W<H;
+    card=Math.min(W*(narrow ? .79 : .625),Math.max(.43*W,1.28*H));
+    base=Math.min(H*.81,card*(narrow ? 1.01 : .66));
+    step=card+W*(narrow?.025:.033);
+    reel.style.setProperty('--span',card+'px');
+    reel.style.setProperty('--frame',base+'px');
+    textures.clear();paint();
+  }
+  function select(i){
+    cancelAnimationFrame(animation);animation=0;
+    position=goal=i;drag=null;reel.classList.remove("dragging");paint();
+  }
+  function settle(target){
+    cancelAnimationFrame(animation);
+    if(still||Math.abs(target-position)<.003)return select(wrap(target));
+    const from=position;
+    goal=target;
+    const start=performance.now(),duration=Math.min(620,310+180*Math.abs(target-from));
+    function animate(now){
+      const t=cap((now-start)/duration);
+      position=from+(target-from)*(1-(1-t)**3.4);
+      if(t<1&&!still){paint();animation=requestAnimationFrame(animate)}
+      else select(wrap(target));
+    }
+    animation=requestAnimationFrame(animate);
+  }
+  function move(n){
+    if(list.length>1&&!drag)settle(goal+n);
+  }
+  previous.onclick=before.onclick=()=>move(-1);next.onclick=after.onclick=()=>move(1);
+  inspect.onclick=$('.work-open').onclick=title.onclick=()=>openSheet(current(),false);
+  function showTiles(){
+    tiles.replaceChildren(...list.map((project,j)=>{
+      const tile=document.createElement('button'),item=nameOf(project);
+      tile.dataset.index=j;
+      tile.setAttribute('aria-haspopup','dialog');
+      tile.innerHTML='<div class="print '+thumbType(project)+'"><img loading="lazy" alt="" src="'+project.paths[0]+'"></div>'+
+        '<span>'+item.title.replace(' - ',' — ')+'</span><small>'+item.tag+'</small>';
+      if(project.paths.some(url=>url.endsWith('.mp4'))){
+        const badge=document.createElement('span');
+        badge.className='has-video';
+        badge.setAttribute('role','img');
+        badge.setAttribute('aria-label',tr('Includes video','دارای ویدیو'));
+        badge.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1L15 8L3 15Z" fill="white"/></svg>';
+        tile.querySelector('.print').append(badge);
+      }
+      tile.onclick=()=>openSheet(j,false);
+      if(current()===j)tile.setAttribute('aria-current','true');
+      return tile;
+    }));
+  }
+  gridFilter.onchange=()=>{
+    category=Number(gridFilter.value);
+    $('#category').value=category;
+    renderList();
+    grid.scrollTop=0;
+  };
+  jump.onclick=()=>{
+    showTiles();
+    grid.showModal();
+    grid.scrollTop=0;
+    if(!still)tiles.animate([{opacity:0,translate:'0 20px'},{opacity:1,translate:'0 0'}],{duration:320,easing:'ease-out'});
+  };
+  $('#exit-grid').onclick=()=>grid.close();
+  grid.onclose=()=>{tiles.replaceChildren();wake()};
+  function refresh(i){
+    gridFilter.innerHTML=$('#category').innerHTML;
+    gridFilter.value=category;
+    gridFilter.setAttribute('aria-label',words.filter);
+    $('.grid-top .filter span').textContent=$('.work-top .filter span').textContent;
+    $('#exit-grid').setAttribute('aria-label',d.common.close);
+    $('.reel-nav').hidden=list.length<2;
+    previous.setAttribute('aria-label',tr('Previous project','پروژهٔ قبلی'));
+    next.setAttribute('aria-label',tr('Next project','پروژهٔ بعدی'));
+    previous.hidden=next.hidden=list.length<2;
+    announced=-1;select(i);if(grid.open)showTiles();
+  }
+  document.addEventListener('keydown',ev=>{
+    if(grid.open||detail.open||document.body.classList.contains('menu-open')||ev.target.tagName==='SELECT'||ev.altKey||ev.metaKey||ev.ctrlKey)return;
+    if(!['ArrowLeft','ArrowRight'].includes(ev.key))return;
+    const box=section.getBoundingClientRect();
+    if(box.top>innerHeight*.24||box.bottom<innerHeight*.75)return;
+    ev.preventDefault();
+    move(direction()*(ev.key==='ArrowRight'?1:-1));
+  });
+  reel.onpointerdown=e=>{
+    if(!e.isPrimary||e.button!==0||list.length<2)return;
+    swiped=false;
+    e.target.setPointerCapture(e.pointerId);
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+  };
+  reel.onpointermove=e=>{
+    if(e.pointerId!==drag?.id)return;
+    const dx=drag.x-e.clientX;
+    if(!swiped){
+      if(Math.abs(dx)<6||Math.abs(dx)<1.5*Math.abs(e.clientY-drag.y))return;
+      swiped=true;reel.setPointerCapture(e.pointerId);
+      cancelAnimationFrame(animation);animation=0;
+      drag.origin=position;reel.classList.add('dragging');
+    }
+    if(!still){position=drag.origin+dx*direction()/step;paint()}
+  };
+  function release(e){
+    if(e.pointerId!==drag?.id)return;
+    const dx=(drag.x-e.clientX)*direction();
+    const origin=drag.origin;
+    drag=null;reel.classList.remove('dragging');
+    if(!swiped)return;
+    let target=Math.round(position);
+    if(e.type==='pointerup'&&Math.abs(dx)>Math.min(55,step*.16)&&target===Math.round(origin))target+=Math.sign(dx);
+    settle(target);
+  }
+  reel.onpointerup=reel.onpointercancel=release;
+  reel.addEventListener('click',e=>{if(swiped&&e.detail){e.stopPropagation();e.preventDefault()}swiped=false},true);
+  // A vertical wheel gesture always leaves this section normally.
+  let wheel=0,last=0,locked=false;
+  reel.addEventListener('wheel',e=>{
+    const x=e.shiftKey&&!e.deltaX?e.deltaY:e.deltaX;
+    if(e.ctrlKey||(!e.shiftKey&&Math.abs(x)<=1.5*Math.abs(e.deltaY))||list.length<2)return;
+    e.preventDefault();
+    if(e.timeStamp-last>150||Math.sign(x)!==Math.sign(wheel)){wheel=0;locked=false}
+    last=e.timeStamp;wheel+=x*(e.deltaMode?16:1);
+    if(!locked&&Math.abs(wheel)>30){move(Math.sign(wheel)*direction());locked=true}
+  },{passive:false});
+  function enter(view){
+    const box=section.getBoundingClientRect();
+    if(!ready&&box.top<view*1.9){ready=true;layout();paint()}
+    if(box.bottom<0||box.top>view)return;
+    const progress=still?0:Math.max(-1,Math.min(1,box.top/view));
+    canvas.style.transform='scale('+(1-.19*Math.abs(progress))+')';
+    section.style.setProperty('--drift',progress*24+'%');
+  }
+  new ResizeObserver(layout).observe(reel);
+  return {refresh,current,select,enter};
+}

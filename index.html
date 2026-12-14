@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Amirhossein Nematkhah — Mechatronics Engineer</title>
+  <meta name="description" content="Mechanical design, industrial automation and robotics by Amirhossein Nematkhah, a mechatronics engineer in Tehran.">
+  <meta name="theme-color" content="#08090a">
+  <link rel="icon" type="image/svg+xml" href="./mark.svg">
+  <link rel="preload" href="./fonts/welcome.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="./fonts/invitation.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="./fonts/inter.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="./assets/portrait.webp" as="image">
+  <link rel="stylesheet" href="./style.css?v=9">
+  <script defer src="./data.js"></script>
+  <script defer src="./portrait.js"></script>
+  <script defer src="./field.js?v=8"></script>
+  <link rel="stylesheet" href="./work.css?v=9">
+  <script defer src="./work.js?v=10"></script>
+  <script defer src="./music.js?v=10"></script>
+  <script defer src="./stops.js?v=10"></script>
+  <script defer src="./site.js?v=10"></script>
+</head>
+<body>
+  <a class="skip" href="#projects" data-key="skip">Skip to projects</a>
+  <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="monogram" viewBox="0 0 66 30">
+      <path d="M0 29 18 1h7l5 28h-8l-3.1-18.2L8 29zm32 0L27 1h7l13 16 4-16h8l-7 28h-6L34 14l3 15z" fill="currentColor"/>
+      <path d="M56 22h7l-1.6 7h-7z" fill="var(--signal)"/>
+    </symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M3 12h18M12 3v18"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="world" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.3" ry="10"/><path d="M2 12h20M4.6 5.7Q12 10 19.4 5.7M4.6 18.3Q12 14 19.4 18.3"/></symbol>
+    <symbol id="filter" viewBox="0 0 24 24"><path d="M2 7h12m4 0h4M2 17h4m4 0h12"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+    <symbol id="copy-icon" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 5V3H4v13h1"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+  </svg>
+  <header id="head">
+    <div class="brand">
+      <a class="logo" href="#home" aria-label="Amirhossein Nematkhah"><svg aria-hidden="true"><use href="#monogram"/></svg></a>
+      <button id="music" type="button" aria-label="Play music" aria-pressed="false">
+        <span aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      </button>
+    </div>
+    <nav id="navigation"></nav>
+    <div class="utilities">
+      <button id="language" lang="fa">فارسی</button>
+      <a class="cv" href="./cv.pdf" download="Amirhossein-Nematkhah-CV.pdf"><span data-key="cv">Download CV</span><svg class="icon" aria-hidden="true"><use href="#download"/></svg></a>
+      <button id="menu" aria-expanded="false" aria-controls="navigation"><i></i><i></i></button>
+    </div>
+  </header>
+  <main>
+    <section id="home">
+      <div id="portrait" aria-hidden="true"></div>
+      <div id="about" aria-hidden="true"></div>
+      <div class="opening">
+        <canvas id="field" aria-hidden="true"></canvas>
+        <div class="identity greeting">
+          <h1 data-key="hello">Hello</h1>
+          <p class="role mono" data-key="invitation">Let’s dive into my mind</p>
+        </div>
+        <div class="portrait-scene">
+          <canvas id="still-face" aria-hidden="true"></canvas>
+          <div class="identity framed">
+            <h2><span data-key="firstLine">I’m Amirhossein</span> <span data-key="lastLine">Nematkhah</span></h2>
+            <p class="role mono" data-key="role">Mechatronic Engineer</p>
+          </div>
+        </div>
+        <section class="arm-scene" aria-labelledby="bio-title">
+          <canvas id="still-arm" aria-hidden="true"></canvas>
+          <div class="bio"></div>
+        </section>
+        <div class="edge">
+          <div class="location"><svg class="icon" aria-hidden="true"><use href="#world"/></svg><span data-key="city">Tehran, IR</span><time dir="ltr"></time></div>
+          <a class="explore" href="#portrait" data-key="scroll">Scroll to explore</a>
+          <button class="motion"><span>Motion on</span><i aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </section>
+    <div id="education" class="qualifications">
+      <h2 class="kicker" data-key="education">Education</h2>
+      <div class="education"></div>
+    </div>
+    <section id="projects" class="block" aria-labelledby="work-heading">
+      <div class="work-top">
+        <h2 id="work-heading" data-key="projects">Projects</h2>
+        <span class="work-number mono" dir="ltr"></span>
+        <label class="filter"><svg class="icon" aria-hidden="true"><use href="#filter"/></svg><span></span><select id="category"></select></label>
+        <button id="jump" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z"/></svg><span data-key="grid"></span></button>
+      </div>
+      <div class="reel">
+        <canvas aria-hidden="true"></canvas>
+        <button id="preceding" type="button"></button>
+        <button id="inspect" type="button" aria-haspopup="dialog"></button>
+        <button id="following" type="button"></button>
+      </div>
+      <div class="work-line">
+        <div class="work-intro" aria-live="polite" aria-atomic="true">
+          <div class="project-meta mono"><span id="work-tag"></span><span class="work-number" dir="ltr" aria-hidden="true"></span></div>
+          <button id="work-title" aria-haspopup="dialog"></button>
+        </div>
+        <button class="work-open" aria-haspopup="dialog"><span data-key="view"></span><svg class="icon" aria-hidden="true"><use href="#plus"/></svg></button>
+        <div class="reel-nav">
+          <button id="work-prev" data-key="prev"></button>
+          <div class="track"><i></i></div>
+          <button id="work-next" data-key="next"></button>
+        </div>
+      </div>
+    </section>
+    <section id="experience" class="block career"></section>
+    <section id="skills" class="block skills"></section>
+    <section id="research" class="block paper research"></section>
+    <section id="certificates" class="block paper certificates"></section>
+  </main>
+  <footer id="contact">
+    <canvas id="closing" aria-hidden="true"></canvas>
+    <div class="contact-wrap">
+      <h2 data-key="contact">Contact</h2>
+      <div class="email" dir="ltr"><a href="mailto:a.h.nematkhah@gmail.com">a.h.nematkhah@gmail.com</a>
+        <button id="copy"><svg class="icon" aria-hidden="true"><use href="#copy-icon"/></svg></button><span id="feedback" role="status"></span>
+      </div>
+      <div class="links"><a href="https://github.com/A-Nematkhah" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://www.linkedin.com/in/amirhossein-nematkhah" target="_blank" rel="noopener">LinkedIn</a>
+        <a data-key="cv" href="cv.pdf" download="Amirhossein-Nematkhah-CV.pdf">Download CV</a>
+      </div>
+    </div>
+    <div class="bottom"><span id="credit"></span><a data-key="top" href="#home">Back to top</a></div>
+  </footer>
+  <dialog id="index-grid" aria-labelledby="grid-heading">
+    <div class="grid-top">
+      <h2 id="grid-heading" data-key="projects"></h2>
+      <label class="filter"><svg class="icon" aria-hidden="true"><use href="#filter"/></svg><span></span><select id="grid-category"></select></label>
+      <button id="exit-grid" autofocus><svg class="icon cross" aria-hidden="true"><use href="#plus"/></svg></button>
+    </div>
+    <div class="tiles"></div>
+  </dialog>
+  <dialog id="detail" aria-labelledby="detail-title">
+    <button id="close" autofocus><svg class="icon cross" aria-hidden="true"><use href="#plus"/></svg></button>
+    <div class="sheet"></div>
+  </dialog>
+  <noscript><p>Amirhossein Nematkhah · Mechatronics Engineer · Tehran, Iran</p><a href="cv.pdf">Download CV</a> · <a href="mailto:a.h.nematkhah@gmail.com">Email</a></noscript>
+</body>
+</html>

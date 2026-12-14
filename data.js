@@ -112,12 +112,6 @@ const portfolio = {
           "media3": "3D simulation — manipulator executing the planned trajectory under sliding mode control.",
           "media4": "Closed-loop response — tracking performance and chatter behavior of the sliding mode controller."
         },
-        "robot-path-planning": {
-          "tag": "Python",
-          "title": "Robot Path Planning",
-          "tool": "Python",
-          "desc": "Path planning and obstacle avoidance for a mobile robot using Python, with visualization of trajectories and cost maps."
-        },
         "a-b-nonstop-cycle": {
           "tag": "PLC",
           "title": "A+A−B+B− Nonstop Cycle",
@@ -167,7 +161,6 @@ const portfolio = {
         "2D Drawings": "2D Drawings",
         "Project Management": "Project Management",
         "MATLAB": "MATLAB",
-        "Python": "Python",
         "PLC, Hydraulic & Pneumatic": "PLC, Hydraulic & Pneumatic"
       }
     },
@@ -560,12 +553,6 @@ const portfolio = {
           "media3": "شبیه‌سازی سه‌بعدی — اجرای مسیر برنامه‌ریزی‌شده تحت کنترل مود لغزشی.",
           "media4": "پاسخ حلقه‌بسته — عملکرد ردیابی و رفتار چتر کنترلر مود لغزشی."
         },
-        "robot-path-planning": {
-          "tag": "Python",
-          "title": "برنامه‌ریزی مسیر ربات",
-          "tool": "Python",
-          "desc": "برنامه‌ریزی مسیر و اجتناب از مانع برای ربات متحرک با Python همراه نمایش مسیرها و نقشه‌های هزینه."
-        },
         "a-b-nonstop-cycle": {
           "tag": "PLC",
           "title": "چرخه پیوسته A+A−B+B−",
@@ -615,7 +602,6 @@ const portfolio = {
         "2D Drawings": "نقشه‌های دوبعدی",
         "Project Management": "مدیریت پروژه",
         "MATLAB": "MATLAB",
-        "Python": "Python",
         "PLC, Hydraulic & Pneumatic": "PLC، هیدرولیک و پنوماتیک"
       }
     },
@@ -918,7 +904,7 @@ const projects = [
   },
   {
     "slug": "plc-automation",
-    "cat": 6,
+    "cat": 5,
     "paths": [
       "assets/plc.jpg",
       "assets/plc.mp4"
@@ -1001,15 +987,8 @@ const projects = [
     ]
   },
   {
-    "slug": "robot-path-planning",
-    "cat": 5,
-    "paths": [
-      "projects/proj-robot.webp"
-    ]
-  },
-  {
     "slug": "a-b-nonstop-cycle",
-    "cat": 6,
+    "cat": 5,
     "paths": [
       "projects/proj-a-b-nonstop.webp",
       "videos/a-b-nonstop.mp4"
@@ -1017,7 +996,7 @@ const projects = [
   },
   {
     "slug": "hydraulic-circuit-sim",
-    "cat": 6,
+    "cat": 5,
     "paths": [
       "projects/proj-hydraulic-sim.webp",
       "videos/hydraulic-sim.mp4"
@@ -1025,7 +1004,7 @@ const projects = [
   },
   {
     "slug": "pneumatic-sequence-control",
-    "cat": 6,
+    "cat": 5,
     "paths": [
       "projects/proj-pneumatic-sim.webp",
       "videos/pneumatic-sim.mp4"

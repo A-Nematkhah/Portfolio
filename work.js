@@ -16,7 +16,6 @@ function createGallery(){
   // Keep the original media order and captions intact in each project.
   // Choose the thumbnail separately, using a matched poster/clip for motion.
   const choices={
-    'robot-path-planning':[0,'cover'],
     'legbelt':[0,'cover'],
     'airintel':[1,'cover'],
     'housingless-stand-motion':['mill','mill'],
@@ -72,8 +71,8 @@ function createGallery(){
     if(live?.host===host&&live.src===src)return;
     stopPreview();
     const run=live={host,src};
-    // Ignore brief pointer crossings and flicks through the index.
-    pending=setTimeout(()=>{
+    // A new center selection always starts at frame zero.
+    function start(){
       if(live!==run||!host.isConnected)return;
       const video=run.video=document.createElement('video');
       video.defaultMuted=true;
@@ -89,35 +88,34 @@ function createGallery(){
       host.append(video);
       video.src=src;
       video.play().catch(()=>{if(live===run)stopPreview()});
-    },touch.matches?260:90);
+    }
+    if(host===screen)start();
+    else pending=setTimeout(start,touch.matches?260:90);
   }
   function review(){
     reviewFrame=0;
     if(still||document.hidden||detail.open||document.body.classList.contains('menu-open'))return stopPreview();
     if(touch.matches&&navigator.connection?.saveData)return stopPreview();
-    const auto=touch.matches;
+    const top=head.offsetHeight;
     if(grid.open){
-      let tile=tiles.querySelector('button:hover')||tiles.querySelector('button:focus-visible');
-      if(auto){
-        // Touch screens have no hover. Use just the closest visible video.
-        let best=Infinity;
-        tile=null;
-        for(const candidate of tiles.querySelectorAll('.with-video')){
-          const box=candidate.querySelector('.print').getBoundingClientRect();
-          const distance=Math.abs((box.top+box.bottom)/2-innerHeight/2);
-          if(box.top>=head.offsetHeight&&box.bottom<=innerHeight&&distance<best){
-            tile=candidate;best=distance;
-          }
-        }
+      // A focused or pointed-at tile can override the automatic index pick.
+      const preferred=tiles.querySelector('.with-video:focus-visible')||
+        (!touch.matches&&tiles.querySelector('.with-video:hover'));
+      let best=Infinity, tile=null;
+      for(const candidate of tiles.querySelectorAll('.with-video')){
+        const box=candidate.querySelector('.print').getBoundingClientRect();
+        if(box.bottom<=top||box.top>=innerHeight)continue;
+        if(candidate===preferred){tile=candidate;break}
+        if(box.top<top||box.bottom>innerHeight)continue;
+        const distance=Math.hypot(box.left+box.width/2-innerWidth/2,box.top+box.height/2-(top+innerHeight)/2);
+        if(distance<best){best=distance;tile=candidate}
       }
-      if(tile){
-        const host=tile.querySelector('.print'),rect=host.getBoundingClientRect();
-        if(rect.top<innerHeight&&rect.bottom>head.offsetHeight)return showPreview(host,list[+tile.dataset.index]);
-      }
-    }else if(!animation&&!drag&&highlight&&(auto||inspect.matches(':hover,:focus-visible'))){
+      if(tile)return showPreview(tile.querySelector('.print'),list[+tile.dataset.index]);
+    }else if(!animation&&!drag&&highlight){
+      // Wait until the horizontal slide settles and the project is in view.
       const rect=screen.getBoundingClientRect();
-      const visible=Math.min(innerHeight,rect.bottom)-Math.max(head.offsetHeight,rect.top);
-      if(visible>rect.height*(auto ? .7 : 0))return showPreview(screen,highlight);
+      const visible=Math.min(innerHeight,rect.bottom)-Math.max(top,rect.top);
+      if(visible>=rect.height*.7&&visible>0)return showPreview(screen,highlight);
     }
     stopPreview();
   }
@@ -127,7 +125,6 @@ function createGallery(){
   function watch(target){
     for(const event of ['pointerenter','pointerleave','focus','blur'])target.addEventListener(event,queueReview);
   }
-  watch(inspect);
   grid.addEventListener('scroll',queueReview,{passive:true});
   document.addEventListener('visibilitychange',()=>document.hidden?stopPreview():queueReview());
   document.addEventListener('close',queueReview,true);
@@ -169,7 +166,7 @@ function createGallery(){
       flat.width=w;flat.height=h;
       const brush=flat.getContext('2d');
       const cover=Math.max(w/img.width,h/img.height),contain=Math.min(w/img.width,h/img.height);
-      const limit=['legbelt','airintel','robot-path-planning'].includes(p.slug)?1.84:1.48;
+      const limit=['legbelt','airintel'].includes(p.slug)?1.84:1.48;
       const fit=photo&&cover/contain<limit?cover:contain;
       const width=img.width*fit,height=img.height*fit;
       brush.fillStyle=coverInfo.matte;

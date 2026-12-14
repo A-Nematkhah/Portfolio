@@ -1,85 +1,55 @@
 'use strict';
 
 function createMusic(button){
-  let engine,level,source,delay,started=false,loading=false,enabled=true,failed=false;
+  const track=document.getElementById('soundtrack');
+  track.volume=.5;
+  let enabled=true, blocked=false, failed=false;
   const labels={
-    en:['Play music','Pause music','Loading music','Music unavailable. Retry','Start music'],
-    fa:['پخش موسیقی','توقف موسیقی','در حال بارگیری موسیقی','خطا در پخش موسیقی، تلاش دوباره','شروع موسیقی']
+    en:['Play music','Pause music','Play sound','Retry music'],
+    fa:['پخش موسیقی','توقف موسیقی','پخش صدا','تلاش دوباره']
   };
-  const blocked=()=>enabled && engine?.state!=='running' && !started;
-  const muted=()=>document.hidden||Array.from(document.querySelectorAll('video')).some(v=>!v.paused&&!v.ended);
   function label(){
-    const text=labels[document.documentElement.lang][failed?3:!enabled?0:loading?2:blocked()?4:1];
+    const playing=enabled&&!track.paused;
+    const text=labels[document.documentElement.lang][failed?3:playing?1:blocked?2:0];
     button.title=text;
     button.setAttribute('aria-label',text);
-    button.setAttribute('aria-pressed',String(enabled&&!blocked()));
-    button.setAttribute('aria-busy',String(loading));
-    button.classList.toggle('audible',!!source&&enabled&&engine.state==='running'&&!muted());
+    button.setAttribute('aria-pressed',String(playing));
+    button.classList.toggle('audible',playing);
+    button.classList.toggle('needs-tap',blocked&&!playing);
   }
-  function sync(){
-    clearTimeout(delay);
-    label();
-    if(!source)return;
-    const now=engine.currentTime,play=enabled&&!muted();
-    level.gain.cancelScheduledValues(now);
-    level.gain.setTargetAtTime(play ? .55 : 0,now,play ? .32 : .075);
-    if(play)resume();
-    else if(engine.state==='running')delay=setTimeout(()=>engine.suspend().catch(()=>{}),460);
-  }
-  // Resume inside the gesture itself. Autoplay can remain pending until
-  // the first click, touch or keystroke, independent of audio decoding.
-  function resume(){
-    if(!enabled||muted()||!engine||engine.state==='running')return;
-    engine.resume().catch(label);
-  }
-  async function start(){
-    if(loading||source)return;
-    loading=true;failed=false;
-    try{
-      if(!engine){
-        engine=new AudioContext();
-        level=engine.createGain();
-        level.gain.value=0;
-        level.connect(engine.destination);
-        engine.onstatechange=()=>{
-          if(source&&engine.state==='running')started=true;
-          label();
-        };
-      }
-      resume();
+  function play(){
+    if(!enabled||!track.paused)return;
+    track.play().catch(e=>{
+      if(!enabled||e.name==='AbortError'||!track.paused)return;
+      blocked=e.name==='NotAllowedError';
+      failed=!blocked;
       label();
-      const download=await fetch('./assets/drift.mp3');
-      if(!download.ok)throw Error('Audio unavailable');
-      const buffer=await engine.decodeAudioData(await download.arrayBuffer());
-      source=engine.createBufferSource();
-      source.buffer=buffer;
-      source.loop=true;
-      source.connect(level);
-      source.start();
-      started=engine.state==='running';
-    }catch{
-      source=null;enabled=false;failed=true;
-    }finally{
-      loading=false;
-      sync();
-    }
+    });
   }
-  button.addEventListener('click',()=>{
-    if(blocked()){resume();return}
-    enabled=!enabled;
-    if(enabled&&!source)start();
-    else sync();
+  track.addEventListener('playing',()=>{
+    if(!enabled){track.pause();return}
+    blocked=failed=false;label();
   });
-  for(const event of ['pointerdown','touchend','click','keydown']){
-    document.addEventListener(event,e=>{
-      if(!button.contains(e.target)&&blocked())resume();
+  track.addEventListener('pause',label);
+  button.addEventListener('click',()=>{
+    enabled=track.paused;
+    track.autoplay=enabled;
+    blocked=false;
+    if(enabled){
+      if(failed)track.load();
+      failed=false;
+      play();
+    }else track.pause();
+    label();
+  });
+  // Unmuted playback may need a fresh activation. Never undo a manual pause.
+  for(const type of ['pointerdown','touchend','click','keydown']){
+    document.addEventListener(type,event=>{
+      if(!failed&&!button.contains(event.target))play();
     },{capture:true,passive:true});
   }
-  for(const event of ['play','pause','ended','emptied']){
-    document.addEventListener(event,e=>{if(e.target.tagName==='VIDEO')sync()},true);
-  }
-  document.addEventListener('visibilitychange',sync);
-  new MutationObserver(sync).observe(document.querySelector('.sheet'),{childList:true,subtree:true});
-  start();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!failed)play()});
+  addEventListener('pageshow',()=>{if(!failed)play()});
+  play();
   return label;
 }

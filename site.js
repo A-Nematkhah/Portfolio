@@ -31,6 +31,7 @@ document.addEventListener('keydown',ev=>{
   if(ev.key==='Escape'&&document.body.classList.contains('menu-open')){toggleMenu(false);menu.focus()}
 });
 const musicLabel=createMusic($("#music"));
+let chapters;
 function render(){
   const lang=fa?'fa':'en';
   root.lang=lang;musicLabel();
@@ -88,6 +89,8 @@ function render(){
     return '<button class="cert" data-cert="'+i+'"><span><strong>'+c.title+'</strong><small>'+c.issuer+' · '+c.issued+'</small></span>'+plus+'</button>'
   }).join('')+'</div>';
   $$('.cert').forEach(el=>el.onclick=()=>openSheet(+el.dataset.cert,true));
+  chapters?.dispose();
+  chapters=buildChapters();
   $('#credit').textContent='© '+new Date().getFullYear().toLocaleString(lang,{useGrouping:false})+' '+d.hero.firstName+' '+d.hero.lastName;
   $('#category').innerHTML=Object.values(d.projects.filters).map((f,i)=>'<option value="'+i+'">'+(i?f:words.all)+'</option>').join('');
   $('#category').value=category;
@@ -390,6 +393,7 @@ function measure(){
   const career=$('#experience').getBoundingClientRect();
   if(career.top<view&&career.bottom>0)aperturePose(still?.5:cap((view-career.top)/(view+career.height)));
   gallery.enter(view);
+  chapters?.measure(view);
 }
 function draw(next,progress){
   if(scene!==next){

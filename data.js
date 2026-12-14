@@ -60,9 +60,15 @@ const portfolio = {
           "title": "Modular Curved Belt Conveyor",
           "tool": "SolidWorks · Mechanical design · On-site installation",
           "desc": "I designed a modular belt conveyor that curves around the production equipment and brings products to an inspection station. I modeled the frame, belt path and operator station in SolidWorks, then followed the design through fabrication and installation at the client’s facility.",
-          "media0": "The installed conveyor on the food processing line.",
-          "media1": "The curved belt path and inspection station in SolidWorks.",
-          "media2": "From the 3D model to the installed conveyor."
+          "videoLabels": ["SolidWorks", "Factory installation"],
+          "media0": "The complete conveyor and inspection station in SolidWorks.",
+          "media1": "The curved frame and supports viewed from the end of the belt.",
+          "media2": "The operator’s position at the inspection station.",
+          "media3": "The installed conveyor curves between the processing machines.",
+          "media4": "The modular belt passes through the wall opening.",
+          "media5": "Side view of the installed frame and drive unit.",
+          "media6": "SolidWorks walkthrough of the belt path, inspection station and drive.",
+          "media7": "The finished conveyor on the factory floor."
         },
         "checkweigher-rejector": {
           "tag": "Machine Design",
@@ -519,9 +525,15 @@ const portfolio = {
           "title": "نوار نقالهٔ منحنی با تسمهٔ مدولار",
           "tool": "سالیدورکس · طراحی مکانیکی · نصب در محل",
           "desc": "برای یک خط فرآوری مواد غذایی، نوار نقاله‌ای مدولار طراحی کردم که از بین تجهیزات خط عبور می‌کند و محصول را به ایستگاه بازرسی می‌رساند. شاسی، مسیر تسمه و ایستگاه اپراتور را در سالیدورکس مدل کردم و پروژه را تا ساخت و نصب در محل مشتری دنبال کردم.",
-          "media0": "نوار نقاله پس از نصب در خط فرآوری مواد غذایی.",
-          "media1": "مدل مسیر منحنی تسمه و ایستگاه بازرسی در سالیدورکس.",
-          "media2": "از مدل سه‌بعدی تا نصب نوار نقاله در کارخانه."
+          "videoLabels": ["سالیدورکس", "اجرا در کارخانه"],
+          "media0": "نمای کامل نوار نقاله و ایستگاه بازرسی در سالیدورکس.",
+          "media1": "نمای شاسی منحنی و پایه‌ها از انتهای نوار نقاله.",
+          "media2": "محل قرارگیری اپراتور در ایستگاه بازرسی.",
+          "media3": "مسیر منحنی نوار نقاله بین دستگاه‌های خط فرآوری.",
+          "media4": "عبور تسمهٔ مدولار از بازشوی دیوار.",
+          "media5": "نمای جانبی شاسی و واحد محرک پس از نصب.",
+          "media6": "بررسی مسیر تسمه، ایستگاه بازرسی و واحد محرک در مدل سالیدورکس.",
+          "media7": "نمای نوار نقاله پس از ساخت و نصب در کارخانه."
         },
         "checkweigher-rejector": {
           "tag": "طراحی ماشین‌آلات",
@@ -923,10 +935,16 @@ const projects = [
     "slug": "modular-conveyor",
     "cat": 1,
     "linkedin": "https://www.linkedin.com/posts/amirhossein-nematkhah_mechatronics-mechanicaldesign-industrialautomation-ugcPost-7521097979668377600-bNw6/",
+    "videoPosters": [0, 3],
     "paths": [
-      "videos/preview-conveyor.webp",
-      "projects/conveyor-design.webp",
-      "videos/modular-conveyor.mp4"
+      "videos/preview-conveyor-cad.webp",
+      "projects/conveyor-operator.webp",
+      "projects/conveyor-station.webp",
+      "projects/conveyor-curve.webp",
+      "projects/conveyor-belt.webp",
+      "projects/conveyor-line.webp",
+      "videos/conveyor-solidworks.mp4",
+      "videos/conveyor-factory.mp4"
     ]
   },
   {

@@ -143,14 +143,16 @@ function openSheet(i,cert,source=list){
   if(!cert)gallery.select(i);
   const num=n=>n.toLocaleString(root.lang,{minimumIntegerDigits:2});
   const images=paths.filter(path=>!path.endsWith('.mp4')).length;
+  const videoPoster=k=>paths[ref.videoPosters?.[k-images]];
   const navButtons=total>1?'<div class="dialog-nav"><button>'+tr(cert?'Previous certificate':'Previous project',cert?'گواهینامهٔ قبلی':'پروژهٔ قبلی')+'</button>'+
     '<span class="mono" dir="ltr">'+num(i+1)+' / '+num(total)+'</span><button>'+tr(cert?'Next certificate':'Next project',cert?'گواهینامهٔ بعدی':'پروژهٔ بعدی')+'</button></div>':'';
   sheet.innerHTML='<div class="media"><div class="screen"></div>'+
-    (paths.length<2?'':'<div class="bar" dir="ltr">'+paths.map((path,k)=>{
+    (paths.length<2?'':'<div class="bar'+(t.videoLabels?' chapters':'')+'" dir="ltr">'+paths.map((path,k)=>{
       const video=path.endsWith('.mp4');
-      const label=video?tr('Video','ویدیو')+(paths.length-images>1?' '+(k-images+1):''):tr('Image ','تصویر ')+(k+1);
+      const movieLabel=t.videoLabels?.[k-images]||tr('Video','ویدیو')+(paths.length-images>1?' '+(k-images+1):'');
+      const label=video?movieLabel:tr('Image ','تصویر ')+(k+1);
       return '<button class="'+(video?'movie':'photo')+'" aria-label="'+label+'">'+
-        (video?'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1L11 6L2 11Z"/></svg>'+label:'<img src="'+path+'" alt="">')+'</button>';
+        (video?'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1L11 6L2 11Z"/></svg><span dir="auto">'+label+'</span>':'<img src="'+path+'" alt="">')+'</button>';
     }).join('')+'</div>')+'<p class="caption" aria-live="polite"></p></div>'+
     '<div class="copy"><span class="metadata">'+(cert?t.issuer:t.tag)+'</span><h2 id="detail-title">'+t.title.replace(' - ',' — ')+'</h2>'+details+navButtons+'</div>';
   function setMedia(k){
@@ -159,7 +161,8 @@ function openSheet(i,cert,source=list){
     const video=url.endsWith('.mp4');
     const screen=$('.screen');
     sheet.querySelector('video')?.pause();
-    screen.innerHTML=video?'<video src="'+url+'" playsinline controls preload="metadata"></video>':
+    const poster=videoPoster(slide);
+    screen.innerHTML=video?'<video '+(poster?'poster="'+poster+'" ':'')+'src="'+url+'" playsinline controls preload="metadata"></video>':
       '<img alt="" src="'+url+'"><button class="zoom" aria-label="'+words.expand+'">'+icon('expand')+'</button>';
     if(!still&&!cert)screen.animate([{opacity:.45},{opacity:1}],{duration:230});
     const caption=t['media'+slide]||'';

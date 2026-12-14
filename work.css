@@ -174,3 +174,18 @@ html[dir=rtl] #work-title{line-height:1.5}
 .project-source span{color:var(--signal);font-size:1.2em;line-height:1;transition:transform .23s}
 [dir=rtl] .project-source span{scale:-1 1}
 .project-source:is(:hover,:focus-visible) span{transform:translate(2px,-2px)}
+
+/* Keep each video below its three matching stills. */
+#detail.case:not(.zoomed) .media:has(.chapters) .screen{height:min(29vw,53dvh)}
+#detail.case:not(.zoomed) .bar.chapters{
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(7px,1vw,12px)
+}
+#detail.case .bar.chapters button{width:100%;min-width:0}
+#detail.case .bar.chapters .photo{height:clamp(44px,4.6vw,76px)}
+#detail.case .bar.chapters .movie{grid-column:span 3;padding:0 4px;line-height:1.2}
+#detail.case .bar.chapters .movie svg{fill:var(--signal);flex:none}
+#detail.case .bar.chapters .movie[aria-current]{background:#ffffff0b}
+@media(max-width:760px),(max-aspect-ratio:1/1){
+  #detail.case:not(.zoomed) .media:has(.chapters) .screen{height:min(54vw,44svh)}
+  #detail.case .bar.chapters .movie{font-size:clamp(.75rem,3.55vw,.92rem);gap:5px}
+}

@@ -22,7 +22,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Check static package
-        working-directory: portfolio-v10
+        working-directory: .
         run: |
           test -s index.html
           test -s cv.pdf
@@ -31,7 +31,7 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: ./portfolio-v10
+          path: .
 
   deploy:
     needs: build

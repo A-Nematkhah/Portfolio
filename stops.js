@@ -103,12 +103,14 @@ function setupSceneStops(){
     touch=null;
     if(!allowed()||e.touches.length!==1)return;
     const p=e.touches[0];
-    touch={x:p.clientX,y:p.clientY,blocked:!!frame};
+    touch={x:p.clientX,y:p.clientY,blocked:!!frame,reel:!!e.target.closest('.reel')};
   },{passive:true});
   addEventListener('touchmove',e=>{
     if(!touch||!allowed()||e.touches.length!==1||!e.cancelable)return;
     const p=e.touches[0],dy=touch.y-p.clientY,dx=touch.x-p.clientX;
     if(!touch.axis){
+      // Wait for the same direction threshold as the project drag handler.
+      if(touch.reel&&Math.max(Math.abs(dx),Math.abs(dy))<6)return;
       if(Math.abs(dx)>1.5*Math.abs(dy)){touch=null;return}
       if(!dy)return;
       touch.axis=step(Math.sign(dy));

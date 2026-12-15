@@ -10,7 +10,7 @@ function createGallery(){
   const wrap=n=>(n%list.length+list.length)%list.length;
   const current=()=>list.length?wrap(Math.round(position)):0;
   const direction=()=>fa?-1:1;
-  let position=0,goal=0,announced=-1,drag=null,swiped=false,animation=0;
+  let position=0,goal=0,announced=-1,drag=null,swiped=false,animation=0,dragFrame=0;
   let W,H,card,base,step,ratio,ready=false;
 
   // Keep the original media order and captions intact in each project.
@@ -45,7 +45,7 @@ function createGallery(){
   screen.className='reel-preview';
   screen.setAttribute('aria-hidden','true');
   reel.append(screen);
-  let live=null,pending=0,reviewFrame=0,highlight=null;
+  let live=null,pending=0,reviewFrame=0,highlight=null,held=null;
   function videoBadge(){
     const badge=document.createElement('span');
     badge.className='has-video';
@@ -66,6 +66,23 @@ function createGallery(){
       video.load();
       video.remove();
     }
+  }
+  // Carry the visible frame into the moving canvas instead of flashing the poster.
+  function liftPreview(){
+    const video=live?.video;
+    if(video&&live.host===screen&&video.readyState>=2&&screen.classList.contains('playing')){
+      const flat=document.createElement('canvas');
+      flat.width=Math.round(card*ratio);flat.height=Math.round(base*ratio);
+      const brush=flat.getContext('2d'),cover=covers.get(highlight);
+      const fit=cover.kind==='cover'?Math.max:Math.min;
+      const scale=fit(flat.width/video.videoWidth,flat.height/video.videoHeight);
+      const w=video.videoWidth*scale,h=video.videoHeight*scale;
+      brush.fillStyle=cover.matte;
+      brush.fillRect(0,0,flat.width,flat.height);
+      brush.drawImage(video,(flat.width-w)/2,(flat.height-h)/2,w,h);
+      held={project:highlight,flat};
+    }
+    stopPreview();
   }
   function showPreview(host,p){
     const src=p&&covers.get(p).clip;
@@ -113,7 +130,7 @@ function createGallery(){
         if(distance<best){best=distance;tile=candidate}
       }
       if(tile)return showPreview(tile.querySelector('.print'),list[+tile.dataset.index]);
-    }else if(!animation&&!drag&&highlight){
+    }else if(!animation&&!(drag&&swiped)&&highlight){
       // Wait until the horizontal slide settles and the project is in view.
       const rect=screen.getBoundingClientRect();
       const visible=Math.min(innerHeight,rect.bottom)-Math.max(top,rect.top);
@@ -190,7 +207,7 @@ function createGallery(){
       // The focused drawing keeps its complete aspect ratio.
       const fill=Math.max((soft.width+8)/img.width,(soft.height+8)/img.height);
       blur.drawImage(img,(soft.width-img.width*fill)/2,(soft.height-img.height*fill)/2,img.width*fill,img.height*fill);
-      tex.flat=flat;tex.soft=soft;
+      tex.flat=flat;tex.soft=soft;tex.cover=photo;tex.matte=coverInfo.matte;
       paint();
     };
     img.src=covers.get(p).poster;
@@ -216,18 +233,22 @@ function createGallery(){
     ctx.closePath();ctx.clip();
     if(tex.flat){
       const fade=cap((distance-.16)/.77);
-      const start=Math.max(0,Math.floor(-left*ratio)), end=Math.min(tex.flat.width,Math.ceil((W-left)*ratio));
-      const slice=drag||animation?6:1;
-      // Integer device-pixel boundaries avoid seams between image strips.
-      function project(img){
-        const scale=img.width/tex.flat.width;
-        for(let u=start;u<end;u+=slice){
-          const dx=Math.min(slice,end-u), y=edge(left+(u+dx*.5)/ratio)-1;
-          ctx.drawImage(img,u*scale,0,dx*scale,img.height,left+u/ratio,y,dx/ratio,H-2*y);
+      // Clip once per panel. Drawing hundreds of narrow strips can stall
+      // software renderers, especially when two cards overlap the focus zone.
+      const y=Math.min(edge(Math.max(0,left)),edge(Math.min(W,right)))-1;
+      if(fade<1){
+        if(tex.cover){
+          ctx.drawImage(tex.flat,left,y,card,H-2*y);
+        }else{
+          ctx.fillStyle=tex.matte;
+          ctx.fillRect(left,y,card,H-2*y);
+          ctx.drawImage(tex.flat,left,(H-base)/2,card,base);
         }
       }
-      if(fade<1)project(tex.flat);
-      if(fade>0){ctx.globalAlpha=fade;project(tex.soft)}
+      if(fade>0){
+        ctx.globalAlpha=fade;
+        ctx.drawImage(tex.soft,left,y,card,H-2*y);
+      }
     }else{ctx.fillStyle='#1b1c1d';ctx.fill()}
     ctx.restore();
   }
@@ -258,7 +279,10 @@ function createGallery(){
     for(let k=mid-count;k<=mid+count;k++){
       const p=list[wrap(k)],x=Math.round(((W-card)/2+(k-position)*step*direction())*ratio)/ratio;
       keep.add(p);
-      if(x<W&&x+card>0)panel(x,texture(p),Math.abs(k-position));
+      if(x<W&&x+card>0){
+        const tex=texture(p);
+        panel(x,held?.project===p&&tex.soft?{...tex,flat:held.flat}:tex,Math.abs(k-position));
+      }
     }
     for(const p of textures.keys())if(!keep.has(p))textures.delete(p);
     if(count&&!drag&&!animation){
@@ -278,30 +302,37 @@ function createGallery(){
     step=card+W*(narrow?.025:.033);
     reel.style.setProperty('--span',card+'px');
     reel.style.setProperty('--frame',base+'px');
-    fitScreen();textures.clear();paint();queueReview();
+    fitScreen();held=null;textures.clear();paint();queueReview();
   }
   function select(i){
     cancelAnimationFrame(animation);animation=0;
-    position=goal=i;drag=null;reel.classList.remove("dragging","moving");paint();queueReview();
+    cancelAnimationFrame(dragFrame);dragFrame=0;
+    position=goal=i;held=null;drag=null;reel.classList.remove("dragging","moving");paint();queueReview();
   }
   function settle(target){
-    stopPreview();
+    liftPreview();
     cancelAnimationFrame(animation);
     if(still||Math.abs(target-position)<.003)return select(wrap(target));
     reel.classList.add("moving");
     const from=position;
     goal=target;
-    const start=performance.now(),duration=Math.min(620,310+180*Math.abs(target-from));
+    const duration=220+260*Math.abs(target-from);
+    const start=performance.now();
+    let last=start,elapsed=0;
     function animate(now){
-      const t=cap((now-start)/duration);
-      position=from+(target-from)*(1-(1-t)**3.4);
+      // Smooth a dropped frame, but never let delays accumulate and lock input.
+      elapsed=Math.max(now-start-90,elapsed+Math.max(0,Math.min(55,now-last)));
+      last=now;
+      const t=cap(elapsed/duration);
+      position=from+(target-from)*t*t*(3-2*t);
       if(t<1&&!still){paint();animation=requestAnimationFrame(animate)}
       else select(wrap(target));
     }
     animation=requestAnimationFrame(animate);
   }
   function move(n){
-    if(list.length>1&&!drag)settle(goal+n);
+    if(list.length<2||drag||animation)return;
+    settle(goal+n);
   }
   previous.onclick=before.onclick=()=>move(-1);next.onclick=after.onclick=()=>move(1);
   inspect.onclick=$('.work-open').onclick=title.onclick=()=>openSheet(current(),false);
@@ -358,35 +389,42 @@ function createGallery(){
     const box=section.getBoundingClientRect();
     if(box.top>innerHeight*.24||box.bottom<innerHeight*.75)return;
     ev.preventDefault();
-    move(direction()*(ev.key==='ArrowRight'?1:-1));
+    if(!ev.repeat)move(direction()*(ev.key==='ArrowRight'?1:-1));
   });
   reel.onpointerdown=e=>{
     if(!e.isPrimary||e.button!==0||list.length<2)return;
-    stopPreview();
     swiped=false;
     e.target.setPointerCapture(e.pointerId);
     drag={id:e.pointerId,x:e.clientX,y:e.clientY};
   };
   reel.onpointermove=e=>{
-    if(e.pointerId!==drag?.id)return;
+    if(e.pointerId!==drag?.id||drag.vertical)return;
     const dx=drag.x-e.clientX;
     if(!swiped){
-      if(Math.abs(dx)<6||Math.abs(dx)<1.5*Math.abs(e.clientY-drag.y))return;
+      const dy=Math.abs(e.clientY-drag.y);
+      if(Math.max(Math.abs(dx),dy)<6)return;
+      if(Math.abs(dx)<=1.5*dy){drag.vertical=true;return}
+      liftPreview();
       swiped=true;reel.setPointerCapture(e.pointerId);
       cancelAnimationFrame(animation);animation=0;
-      drag.origin=position;reel.classList.add('dragging');
+      drag.origin=position;drag.anchor=Math.round(position);
+      reel.classList.add('dragging');
     }
-    if(!still){position=drag.origin+dx*direction()/step;paint()}
+    if(!still){
+      const offset=drag.origin-drag.anchor+dx*direction()/step;
+      position=drag.anchor+Math.max(-1,Math.min(1,offset));
+      if(!dragFrame)dragFrame=requestAnimationFrame(()=>{dragFrame=0;paint()});
+    }
   };
   function release(e){
     if(e.pointerId!==drag?.id)return;
+    cancelAnimationFrame(dragFrame);dragFrame=0;
     const dx=(drag.x-e.clientX)*direction();
-    const origin=drag.origin;
+    const anchor=drag.anchor;
     drag=null;reel.classList.remove('dragging');
     if(!swiped){queueReview();return}
-    let target=Math.round(position);
-    if(e.type==='pointerup'&&Math.abs(dx)>Math.min(55,step*.16)&&target===Math.round(origin))target+=Math.sign(dx);
-    settle(target);
+    const advance=e.type==='pointerup'&&Math.abs(dx)>Math.min(55,step*.16);
+    settle(anchor+(advance?Math.sign(dx):0));
   }
   reel.onpointerup=reel.onpointercancel=release;
   reel.addEventListener('click',e=>{if(swiped&&e.detail){e.stopPropagation();e.preventDefault()}swiped=false},true);
@@ -396,9 +434,12 @@ function createGallery(){
     const x=e.shiftKey&&!e.deltaX?e.deltaY:e.deltaX;
     if(e.ctrlKey||(!e.shiftKey&&Math.abs(x)<=1.5*Math.abs(e.deltaY))||list.length<2)return;
     e.preventDefault();
-    if(e.timeStamp-last>150||Math.sign(x)!==Math.sign(wheel)){wheel=0;locked=false}
-    last=e.timeStamp;wheel+=x*(e.deltaMode?16:1);
-    if(!locked&&Math.abs(wheel)>30){move(Math.sign(wheel)*direction());locked=true}
+    if(e.timeStamp-last>220){wheel=0;locked=false}
+    last=e.timeStamp;
+    if(locked)return;
+    if(Math.sign(x)!==Math.sign(wheel))wheel=0;
+    wheel+=x*(e.deltaMode?16:1);
+    if(Math.abs(wheel)>30){move(Math.sign(wheel)*direction());locked=true}
   },{passive:false});
   function enter(view){
     const box=section.getBoundingClientRect();

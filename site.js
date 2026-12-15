@@ -104,8 +104,8 @@ $('#language').onclick=()=>{
 };
 // Share the same sequence across the reel, index, filters and detail views.
 const workOrder=[
-  'legbelt','modular-conveyor','airintel','checkweigher-rejector','housingless-stand-motion',
-  'iris-cap-mechanism','start-stop-shear','sliding-mode-manipulator','housingless-rolling-stand',
+  'legbelt','airintel','checkweigher-rejector','housingless-stand-motion',
+  'iris-cap-mechanism','start-stop-shear','modular-conveyor','sliding-mode-manipulator','housingless-rolling-stand',
   'winch-assembly','plc-automation','ev-analysis','hydraulic-circuit-sim',
   'pneumatic-sequence-control','a-b-nonstop-cycle','production-line-project','honda-cub-ev-msp'
 ];

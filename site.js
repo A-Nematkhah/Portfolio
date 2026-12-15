@@ -29,7 +29,6 @@ mobile.addEventListener('change',()=>toggleMenu(false));
 document.addEventListener('keydown',ev=>{
   if(ev.key==='Escape'&&document.body.classList.contains('menu-open')){toggleMenu(false);menu.focus()}
 });
-const musicLabel=createMusic($("#music"));
 let chapters;
 function render(){
   const lang=fa?'fa':'en';
@@ -143,7 +142,6 @@ function openSheet(i,cert,source=list){
   if(!cert)gallery.select(i);
   const num=n=>n.toLocaleString(root.lang,{minimumIntegerDigits:2});
   const images=paths.filter(path=>!path.endsWith('.mp4')).length;
-  const videoPoster=k=>paths[ref.videoPosters?.[k-images]];
   const navButtons=total>1?'<div class="dialog-nav"><button>'+tr(cert?'Previous certificate':'Previous project',cert?'گواهینامهٔ قبلی':'پروژهٔ قبلی')+'</button>'+
     '<span class="mono" dir="ltr">'+num(i+1)+' / '+num(total)+'</span><button>'+tr(cert?'Next certificate':'Next project',cert?'گواهینامهٔ بعدی':'پروژهٔ بعدی')+'</button></div>':'';
   sheet.innerHTML='<div class="media"><div class="screen"></div>'+
@@ -161,7 +159,7 @@ function openSheet(i,cert,source=list){
     const video=url.endsWith('.mp4');
     const screen=$('.screen');
     sheet.querySelector('video')?.pause();
-    const poster=videoPoster(slide);
+    const poster=ref.videoPosters?.[slide-images];
     screen.innerHTML=video?'<video '+(poster?'poster="'+poster+'" ':'')+'src="'+url+'" playsinline controls preload="metadata"></video>':
       '<img alt="" src="'+url+'"><button class="zoom" aria-label="'+words.expand+'">'+icon('expand')+'</button>';
     if(!still&&!cert)screen.animate([{opacity:.45},{opacity:1}],{duration:230});

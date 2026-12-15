@@ -17,7 +17,7 @@ function createGallery(){
   // Choose the thumbnail separately, using a matched poster/clip for motion.
   const choices={
     'legbelt':[0,'cover'],
-    'modular-conveyor':['conveyor-cad','conveyor','#090a0b'],
+    'modular-conveyor':['conveyor-product','conveyor','#090a0b'],
     'checkweigher-rejector':[0,'render','#191919'],
     'airintel':[1,'cover'],
     'housingless-stand-motion':['mill','mill'],

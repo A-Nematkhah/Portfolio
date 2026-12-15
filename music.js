@@ -1,5 +1,8 @@
 'use strict';
 
+// This is the first deferred script. Audio can start before the gallery and canvases load.
+const musicLabel=createMusic(document.getElementById('music'));
+
 function createMusic(button){
   const track=document.getElementById('soundtrack');
   track.volume=.5;
@@ -18,7 +21,7 @@ function createMusic(button){
     button.classList.toggle('needs-tap',blocked&&!playing);
   }
   function play(){
-    if(!enabled||!track.paused)return;
+    if(!enabled||failed||!track.paused)return;
     track.play().catch(e=>{
       if(!enabled||e.name==='AbortError'||!track.paused)return;
       blocked=e.name==='NotAllowedError';
@@ -42,14 +45,19 @@ function createMusic(button){
     }else track.pause();
     label();
   });
-  // Unmuted playback may need a fresh activation. Never undo a manual pause.
-  for(const type of ['pointerdown','touchend','click','keydown']){
-    document.addEventListener(type,event=>{
-      if(!failed&&!button.contains(event.target))play();
-    },{capture:true,passive:true});
+  // Use the gesture synchronously. A touch or pen can activate on release.
+  function activate(event){
+    if(!button.contains(event.target))play();
   }
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!failed)play()});
-  addEventListener('pageshow',()=>{if(!failed)play()});
+  for(const type of ['pointerdown','pointerup','touchend','click','keydown']){
+    document.addEventListener(type,activate,{capture:true,passive:true});
+  }
+  // Some browsers allow a wheel gesture. Avoid retrying every scroll tick.
+  addEventListener('wheel',play,{once:true,passive:true});
+  track.addEventListener('canplay',play,{once:true});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)play()});
+  addEventListener('pageshow',play);
+  label();
   play();
   return label;
 }

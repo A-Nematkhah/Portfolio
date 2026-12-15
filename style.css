@@ -21,7 +21,6 @@ svg{display:block}
 #head,.utilities,nav,.cv,.location,.motion,.edge,.filter,.bottom,.links,.email,.dialog-nav,.bar{display:flex;align-items:center}
 #head{position:fixed;top:0;inset-inline:0;z-index:5;justify-content:space-between;padding:0 var(--unit);height:calc(var(--header) + 18px);font-size:.9375rem;letter-spacing:-.03em;transition:height .25s,background .22s,color .22s}
 #head.solid{height:var(--header);background:var(--black)}
-#head.onpaper{color:var(--black);background:var(--paper)}
 .logo{display:flex;align-items:center;min-height:44px}
 .logo svg{width:59px;height:28px}
 nav{position:absolute;inset-inline-start:50%;transform:translateX(-50%);gap:clamp(26px,3vw,60px)}
@@ -75,7 +74,7 @@ time{font-variant-numeric:tabular-nums;color:#acacab;letter-spacing:.02em}
 .explore:after,.explore:before{content:'';position:absolute;top:100%;left:50%;height:clamp(12px,3.8vh,58px);width:1px;background:#ffffff4d}
 .explore:after{background:var(--signal);transform-origin:top;animation:tick 2.4s ease-in-out infinite}
 @keyframes tick{0%{transform:scaleY(0)}40%{transform:scaleY(1);transform-origin:top}41%{transform-origin:bottom}90%,100%{transform:scaleY(0);transform-origin:bottom}}
-.paper{background:var(--paper);color:#141515;color-scheme:light;--soft:#565854;--rule:#15161536}
+.research,.certificates{background:var(--black)}
 main,dialog,footer{--soft:#b3b4b4;--rule:#ffffff35}
 .block{padding:clamp(60px,8vw,150px) var(--gutter);position:relative}
 h2{font-size:clamp(3rem,6.6vw,9rem);line-height:1.1;letter-spacing:-.067em}

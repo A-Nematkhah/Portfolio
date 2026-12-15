@@ -385,11 +385,9 @@ function measure(){
   const delta=Math.max(0,-first.top/height);
   goal=still?0:Math.min(3,delta);
   if(!topVisible||still||Math.abs(goal-scrub)>1.15){scrub=goal;refreshPose=true}
-  const current=sections.filter(section=>section.getBoundingClientRect().top<=head.offsetHeight+1).pop()||start;
   let section=closingProgress>.55?end:sections.filter(s=>s.getBoundingClientRect().top<view*.39).pop()||start;
   if(section===start&&delta>1.54)section=$('#about');
   head.classList.toggle('solid',scrollY>45);
-  head.classList.toggle('onpaper',current.classList.contains('paper'));
   nav.querySelectorAll('a').forEach(el=>{
     const active=el.hash==='#'+section.id;
     if(active)el.setAttribute('aria-current','location');else el.removeAttribute('aria-current');

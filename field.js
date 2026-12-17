@@ -27,19 +27,22 @@ function makeField(detail=1) {
     }
   }
   // Keep neighbours on each helical strand together as the orbit unrolls.
-  const strands=new Float32Array(steps*bands*5);
-  for(let row=0,k=0;row<bands;row++){
-    const depth=row/bands-.5;
-    const emphasis=.35+1.7*rand()**6;
-    for(let j=0;j<steps;j++,k+=5){
-      const u=(j+rand())/steps;
-      const a=8.5*u+depth*3.1;
-      const spread=rand()**12;
-      strands[k]=u;
-      strands[k+1]=sin(a)*.55+depth*.37+noise()*spread*.87;
-      strands[k+2]=cos(a)*.66+sin(a*1.86)*.24;
-      strands[k+3]=depth;
-      strands[k+4]=emphasis*(.32+rand()**5*2)*(1-.63*spread);
+  let strands;
+  function prepareStrands(){
+    strands=new Float32Array(steps*bands*5);
+    for(let row=0,k=0;row<bands;row++){
+      const depth=row/bands-.5;
+      const emphasis=.35+1.7*rand()**6;
+      for(let j=0;j<steps;j++,k+=5){
+        const u=(j+rand())/steps;
+        const a=8.5*u+depth*3.1;
+        const spread=rand()**12;
+        strands[k]=u;
+        strands[k+1]=sin(a)*.55+depth*.37+noise()*spread*.87;
+        strands[k+2]=cos(a)*.66+sin(a*1.86)*.24;
+        strands[k+3]=depth;
+        strands[k+4]=emphasis*(.32+rand()**5*2)*(1-.63*spread);
+      }
     }
   }
   const smooth=t=>{t=cap01(t);return t*t*(3-2*t)};
@@ -48,14 +51,14 @@ function makeField(detail=1) {
     const v=247*(1-Math.exp(-i*.0036));
     ramp[i]=0xff000000|((10+v*.99)<<16)|((9+v*.99)<<8)|(8+v*.985);
   }
-  function resize(width,height) {
+  function resize(width,height,storage) {
     w=width;h=height;
-    screen=new Uint32Array(w*h);
-    level=new Float32Array(w*h+w+2);
+    screen=storage||new Uint32Array(w*h);
+    if(level?.length!==w*h+w+2)level=new Float32Array(w*h+w+2);
   }
   let target,arm,stacked=false,rtl=false,topGap=0;
   function prepare(cloud,isArm) {
-    if(isArm)arm=cloud;else target=cloud;
+    if(isArm){arm=cloud;if(!strands)prepareStrands()}else target=cloud;
   }
   function layout(vertical,reverse,headerRatio=0){
     stacked=vertical;rtl=reverse;topGap=headerRatio;
@@ -256,4 +259,18 @@ function makeField(detail=1) {
     return screen;
   }
   return {resize,draw,prepare,layout,count:pts.length/7}
+}
+
+// A single transferable pixel buffer travels between the worker and the page.
+// Keep the original synchronous renderer available for browsers without workers.
+if(typeof document==='undefined'){
+  let field;
+  self.onmessage=({data})=>{
+    if(data.detail){field=makeField(data.detail);return}
+    if(data.layout){field.layout(...data.layout);return}
+    if(data.cloud){field.prepare(data.cloud,data.arm);return}
+    field.resize(data.width,data.height,data.storage);
+    const pixels=field.draw(...data.args);
+    self.postMessage(pixels,[pixels.buffer]);
+  };
 }

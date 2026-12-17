@@ -249,12 +249,55 @@ const sections=[$('#home'),...$$('main>.block'),$('#contact')];
 const start=$('#home'),opening=$('.opening'),greeting=$('.greeting'),introduction=$('.framed'),edge=$('.edge'),end=$('#contact');
 const qualifications=$('.qualifications');
 const armScene=$('.arm-scene'),stillArm=$('#still-arm'),art=$('#field'),outro=$('#closing');
-const surface=makeField(innerWidth<680?.56:1);
+const detailLevel=innerWidth<680?.56:1;
+const sampleCount=Math.floor(1100*detailLevel)*175;
+let renderer,localField,layoutArgs,activeJob,storage;
+const queued=new Map();
+function useMainThread(){
+  renderer?.terminate();
+  renderer=null;
+  queued.clear();
+  activeJob=null;
+  localField=makeField(detailLevel);
+  if(layoutArgs)localField.layout(...layoutArgs);
+}
+try{
+  renderer=new Worker('./field.js?v=19');
+  renderer.onmessage=({data})=>{
+    const {canvas,width,height}=activeJob;
+    if(canvas.width===width&&canvas.height===height)present(canvas,data);
+    storage=data;
+    activeJob=null;
+    pump();
+  };
+  renderer.onerror=()=>{
+    useMainThread();
+    // Clouds previously transferred to the failed worker must be rebuilt.
+    if(hasPortrait){hasPortrait=false;loadSamples()}
+    if(hasArm){hasArm=false;loadSamples(true)}
+    scene=null;wake();
+  };
+  renderer.postMessage({detail:detailLevel});
+}catch{useMainThread()}
+function present(canvas,pixels){
+  const image=new ImageData(new Uint8ClampedArray(pixels.buffer),canvas.width,canvas.height);
+  canvas.getContext('2d',{alpha:false}).putImageData(image,0,0);
+}
+function pump(){
+  if(activeJob||!queued.size)return;
+  activeJob=queued.values().next().value;
+  const {canvas,width,height,args}=activeJob;
+  queued.delete(canvas);
+  if(storage?.length!==width*height)storage=null;
+  renderer.postMessage({width,height,args,storage},storage?[storage.buffer]:[]);
+  storage=null;
+}
 const explore=$('.explore'),stillFace=$('#still-face');
 let hasPortrait=false,hasArm=false;
 
 async function loadSamples(arm=false) {
   const photo=new Image();
+  photo.fetchPriority='low';
   photo.src=arm?'projects/proj-robot.webp':'assets/portrait.webp';
   const canvas=document.createElement('canvas');
   canvas.width=arm?1024:765;canvas.height=arm?768:765;
@@ -264,7 +307,8 @@ async function loadSamples(arm=false) {
   context.drawImage(photo,0,0,canvas.width,canvas.height);
   function pixels(){return context.getImageData(0,0,canvas.width,canvas.height).data}
   function ready(cloud){
-    surface.prepare(cloud,arm);
+    if(renderer)renderer.postMessage({cloud,arm},[cloud.buffer]);
+    else localField.prepare(cloud,arm);
     canvas.width=canvas.height=0;
     if(arm)hasArm=true;else hasPortrait=true;
     scene=null;wake();
@@ -272,14 +316,14 @@ async function loadSamples(arm=false) {
   let worker;
   function fallback(){
     worker?.terminate();
-    ready((arm?armSamples:portraitSamples)(pixels(),surface.count));
+    ready((arm?armSamples:portraitSamples)(pixels(),sampleCount));
   }
   try{
     worker=new Worker('./portrait.js');
     worker.onmessage=e=>{worker.terminate();ready(e.data)};
     worker.onerror=fallback;
     const data=pixels();
-    worker.postMessage({arm,pixels:data,count:surface.count},[data.buffer]);
+    worker.postMessage({arm,pixels:data,count:sampleCount},[data.buffer]);
   }catch{fallback()}
 }
 
@@ -289,7 +333,9 @@ function easeInOut(t){
 function layoutOpening(){
   const vertical=opening.offsetWidth/opening.offsetHeight<.94;
   const header=opening.offsetHeight<=520&&!vertical?65:vertical?85:91;
-  surface.layout(vertical,fa,header/opening.offsetHeight);
+  layoutArgs=[vertical,fa,header/opening.offsetHeight];
+  if(renderer)renderer.postMessage({layout:layoutArgs});
+  else localField.layout(...layoutArgs);
   opening.classList.toggle('vertical',vertical);
 }
 function placeText(p){
@@ -330,7 +376,7 @@ function aperturePose(p){
   $('.lip').setAttribute('r',r-3);
 }
 const cap=x=>Math.min(1,Math.max(0,x));
-let frame,scene,buffer,ctx,lastDraw=0,elapsed=0,dirty=true;
+let frame,scene,lastDraw=0,elapsed=0,dirty=true;
 let pointerX=0,pointerY=0,x=0,y=0;
 let topVisible=true,footVisible=false,scrub=0,goal=0,closingProgress=0;
 let lastTick=0,refreshPose=true;
@@ -402,17 +448,17 @@ function draw(next,progress){
     scene=next;
     const w=next.clientWidth,h=next.clientHeight;
     const dpr=Math.min(devicePixelRatio||1,w<650?2:1.55,Math.sqrt(2190000/(w*h)));
-    next.width=Math.round(w*dpr);next.height=Math.round(h*dpr);
-    ctx=next.getContext('2d',{alpha:false});
-    if(!ctx)return;
-    buffer=ctx.createImageData(next.width,next.height);
-    surface.resize(next.width,next.height);
+    const width=Math.max(1,Math.round(w*dpr)),height=Math.max(1,Math.round(h*dpr));
+    if(next.width!==width)next.width=width;
+    if(next.height!==height)next.height=height;
+    if(localField)localField.resize(width,height);
   }
-  if(!ctx)return;
   const a=next!==outro;
-  const pixels=surface.draw(elapsed+(a?0:5),progress,a?x:-.84,a?y:.92,!a);
-  buffer.data.set(new Uint8ClampedArray(pixels.buffer));
-  ctx.putImageData(buffer,0,0);
+  const args=[elapsed+(a?0:5),progress,a?x:-.84,a?y:.92,!a];
+  if(localField){present(next,localField.draw(...args));return}
+  // Replace obsolete frames instead of accumulating scroll input.
+  queued.set(next,{canvas:next,width:next.width,height:next.height,args});
+  pump();
 }
 function update(now){
   frame=null;
@@ -457,5 +503,16 @@ document.addEventListener('toggle',wake,true);
 
 render();
 setupSceneStops();
+// Keep the first view light. Prepare the arm in idle time or when scrolling begins.
+let armRequested=false;
+function requestArm(){
+  if(armRequested)return;
+  armRequested=true;
+  loadSamples(true);
+}
 loadSamples();
-loadSamples(true);
+if(still||scrollY>0||location.hash==='#about')requestArm();
+else{
+  addEventListener('scroll',requestArm,{once:true,passive:true});
+  setTimeout(requestArm,1400);
+}

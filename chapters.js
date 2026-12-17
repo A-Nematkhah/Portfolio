@@ -29,12 +29,13 @@ function wireInstrument(canvas){
     }
     return points;
   }
-  const shapes=[0,1,2].map(surface), points=shapes[0].slice();
+  let shapes,points;
   let selected=0,frame=0,last=0,phase=0,visible=false,progress=0;
   function request(){
     if(!frame&&visible&&!document.hidden)frame=requestAnimationFrame(draw);
   }
   function draw(now){
+    if(!shapes){shapes=[0,1,2].map(surface);points=shapes[0].slice()}
     frame=0;
     if(!visible||document.hidden||detail.open||document.body.classList.contains('menu-open'))return;
     if(!still&&last&&now-last<31){request();return}

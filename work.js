@@ -210,6 +210,7 @@ function createGallery(){
       tex.flat=flat;tex.soft=soft;tex.cover=photo;tex.matte=coverInfo.matte;
       paint();
     };
+    img.fetchPriority=p===list[current()]?'high':'low';
     img.src=covers.get(p).poster;
     return tex;
   }

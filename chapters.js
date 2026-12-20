@@ -1,91 +1,115 @@
 'use strict';
 
-// Each instrument uses the same sampling grid. Interpolating corresponding
-// vertices keeps the strands intact even when the visitor changes rows quickly.
-function wireInstrument(canvas){
-  const ctx=canvas.getContext('2d');
-  if(!ctx)return {show(){},select(){},dispose(){}};
-  const tau=Math.PI*2, {sin,cos}=Math, rows=42, steps=144;
-  function surface(mode){
-    const points=new Float32Array(rows*(steps+1)*3);
-    let n=0;
-    for(let i=0;i<rows;i++){
-      const v=i*tau/rows;
-      for(let j=0;j<=steps;j++){
-        const u=tau*j/steps;
-        let x,y,z;
-        if(!mode){
-          const a=v+u*2, r=.66+.29*cos(a);
-          x=r*cos(u);y=r*sin(u);z=.21*sin(a)+.21*cos(3*u);
-        }else if(mode===1){
-          const a=v+u, r=.56+.22*cos(3*u)+.18*cos(a);
-          x=r*cos(2*u);y=r*sin(2*u);z=.34*sin(3*u)+.18*sin(a);
-        }else{
-          const r=.81+.115*sin(5*u+3*v)+.055*cos(7*u-2*v);
-          x=r*cos(u)*cos(v/2);y=r*sin(u)*cos(v/2);z=r*sin(v/2);
-        }
-        points[n++]=x;points[n++]=y;points[n++]=z;
-      }
-    }
-    return points;
-  }
-  let shapes,points;
-  let selected=0,frame=0,last=0,phase=0,visible=false,progress=0;
-  function request(){
-    if(!frame&&visible&&!document.hidden)frame=requestAnimationFrame(draw);
-  }
-  function draw(now){
-    if(!shapes){shapes=[0,1,2].map(surface);points=shapes[0].slice()}
-    frame=0;
-    if(!visible||document.hidden||detail.open||document.body.classList.contains('menu-open'))return;
-    if(!still&&last&&now-last<31){request();return}
-    const dt=last?Math.min(.07,(now-last)/1000):.033;
-    last=now;
-    if(!still)phase+=dt;
-    const size=Math.round(canvas.clientWidth*Math.min(devicePixelRatio,2));
-    if(!size)return;
-    if(canvas.width!==size)canvas.width=canvas.height=size;
-    const tilt=.84+.26*sin(.57*phase)+.35*(1-progress), spin=-.58+phase*.21+.86*progress;
-    const ct=cos(tilt),st=sin(tilt),cr=cos(spin),sr=sin(spin);
-    const scale=size*(.35+.108*progress);
-    ctx.setTransform(scale,0,0,scale,size/2,size/2);
-    ctx.clearRect(-2,-2,4,4);
-    const dest=shapes[selected],blend=still?1:1-Math.exp(-dt*5.4);
-    for(let i=0;i<points.length;i++)points[i]+=(dest[i]-points[i])*blend;
-    const trace=still?7:Math.floor(phase*3.4)%rows;
-    let n=0;
-    for(let i=0;i<rows;i++){
-      const lit=i===trace;
-      let depth=0;
-      ctx.beginPath();
-      for(let j=0;j<=steps;j++){
-        const x=points[n++],y=points[n++],z=points[n++];
-        const a=x*cr-y*sr,b=x*sr+y*cr,h=b*st+z*ct;
-        const k=1/(1-.18*h);
-        depth+=h;
-        ctx.lineTo(a*k,(b*ct-z*st)*k);
-      }
-      ctx.strokeStyle=lit?'#ff592f':'#e9ebee';
-      ctx.globalAlpha=lit?1:.27+.22*cos(i*tau/rows)+.18*depth/(steps+1);
-      ctx.lineWidth=(lit?1.55:.74)*size/(scale*canvas.clientWidth);
-      ctx.stroke();
-    }
-    if(!still)request();
-  }
-  return {
-    show(on,p){visible=on;progress=p;if(!on||still){last=0;phase=0}request()},
-    select(i){selected=i;request()},
-    dispose(){visible=false;cancelAnimationFrame(frame)}
-  };
+let skillDomain=0, skillIndex=0;
+function assemblySkills(section,canvas){
+ const cv=canvas,c=cv.getContext('2d'),tau=Math.PI*2,{sin,cos}=Math;
+ const groups=section.querySelector('.domains'),rows=section.querySelector('.skill-list');
+ const tag=section.querySelector('.skill-tag'),skills=Object.values(d.skills);
+ let group=skillDomain,selected=skillIndex,list,turn=selected*.125;
+ let staticDrawn=false,W,H,small,visible=false,frame=0,prev=0,t=0,start=0,px=0,py=0,x=0,y=0;
+ const num=j=>String(j+1).padStart(2,'0');
+ groups.innerHTML=Object.values(d.domains).map((label,j)=>
+   '<button><span>'+num(j)+'</span>'+label+'</button>').join('');
+ Array.from(groups.children).forEach((button,j)=>button.onclick=()=>{
+   if(group===j)return;
+   skillDomain=group=j;skillIndex=selected=0;start=t;
+   populate();wake();
+ });
+ function populate(){
+   list=skills.slice([0,10,16][group],[10,16,19][group]);
+   Array.from(groups.children).forEach((el,j)=>el.setAttribute('aria-pressed',j===group));
+   rows.innerHTML=list.map((skill,j)=>'<div><button aria-controls="skill-desc-'+j+'"><span>'+num(j)+'</span><bdi>'+skill.name+'</bdi></button>'+
+     '<p id="skill-desc-'+j+'">'+[skill.u0,skill.u1,skill.u2].filter(Boolean).map(v=>'<span>'+v+'</span>').join('')+'</p></div>').join('');
+   Array.from(rows.children).forEach((row,j)=>row.firstChild.onclick=()=>choose(j===selected?-1:j));
+   choose(selected);
+ }
+ function choose(j){
+   skillIndex=selected=j;
+   Array.from(rows.children).forEach((el,k)=>{
+     el.firstChild.setAttribute('aria-expanded',k===j);el.lastChild.hidden=k!==j;
+   });
+   tag.textContent=list[j]?.categoryTag||'';tag.hidden=j<0;
+   if(visible&&still){turn=Math.max(0,j)*.125;draw()}
+   wake();
+ }
+ populate();
+ canvas.onpointermove=e=>{
+   if(e.pointerType!=='mouse')return;
+   const box=cv.getBoundingClientRect();
+   x=(e.clientX-box.left)/W-.5;y=(e.clientY-box.top)/H-.5;
+ };
+ canvas.onpointerleave=()=>x=y=0;
+let clouds;
+function generate(){
+ clouds=[[],[],[]];
+ let r=321,rand=()=>((r=Math.imul(r,1664525)+1013904223>>>0)/4294967296);
+ for(let j=0;j<41000;j++){
+ let a=rand()*tau,b=rand(),d=rand(),k=rand(),R=.83+.13*Math.max(0,Math.min(1,1.65+2.7*cos(16*a))),u=Math.sqrt(.04+b*(R*R-.04)),z=.135*(d<.5?-1:1);
+ if(k<.23){u=R;z=(d-.5)*.27}else if(k<.34){u=b<.5?.21:.36;z=(d-.5)*.49}else if(k<.44){u=.21+b*.15;z=Math.sign(z)*.245}
+ if(Math.hypot(u*cos(a% (tau/8)-tau/16)-.581,u*sin(a%(tau/8)-tau/16))>.147)clouds[0].push([u*cos(a),u*sin(a),z,k<.044||k>.32&&k<.34]);
+ let q=b*tau,v=.19+.025*cos(a*12),h=.52+.255*cos(3*q)+v*cos(a);
+ clouds[2].push([h*cos(2*q),h*sin(2*q),.31*sin(3*q)+v*sin(a),a<.19]);
+ }
+ function rod(A,B,r,n,lit=false){
+ let dx=B[0]-A[0],dy=B[1]-A[1],dz=B[2]-A[2],h=Math.hypot(dx,dy)||1,L=Math.hypot(dx,dy,dz);
+ for(let j=0;j<n;j++){let a=rand()*tau,b=rand(),u=r*cos(a),v=r*sin(a);
+ clouds[1].push([A[0]+b*dx+(dz?u:-dy*u/h),A[1]+b*dy+(dz?v:dx*u/h),A[2]+b*dz+(dz?0:v),lit||b<.025])}}
+ let p=[[-.32,.68,0],[-.63,-.06,0],[.04,-.7,0],[.59,-.33,0],[.59,-.09,0]];
+ rod([-.32,.86,0],p[0],.35,5500);p.forEach(([X,Y,Z],j)=>{let r=.195-.025*j;rod([X,Y,-r],[X,Y,r],r,3500);rod([X,Y,r],[X,Y,r+.025],r*.74,650,true);if(j)rod(p[j-1],p[j],r*.73,4200)});
+ for(let m of [-1,1])rod([.59+m*.08,-.1,0],[.59+m*.12,.12,0],.036,900,true)
+}
+function line(color,w=.8){c.strokeStyle=color;c.lineWidth=w;c.stroke()}
+function draw(){
+ c.clearRect(0,0,W,H);c.save();
+
+ let X=W/2,Y=H/2,S=W*.442,a=.46+.19*sin(t*.52)+px*.8,b=.3+py*.6,g=group===1?0:t*.095+turn;
+ let spread=still?0:Math.pow(Math.max(0,1-(t-start)*1.45),3);
+ c.translate(X,Y);
+ c.beginPath();c.arc(0,0,S*1.03,0,tau);line('#252729');
+ for(let j=0;j<120;j++){c.rotate(tau/120);c.fillStyle=j%10?'#454647':'#a7a7a7';c.fillRect(0,S*1.03,.9,j%10?3:8)}
+ c.rotate(tau*Math.max(0,selected)/list.length);c.fillStyle='#ff592f';c.fillRect(-2,-S*1.03-10,4,13);c.rotate(-tau*Math.max(0,selected)/list.length);
+ let cloud=clouds[group],m=small?3:W<440?2:1;
+ const cg=cos(g),sg=sin(g),ca=cos(a),sa=sin(a),cb=cos(b),sb=sin(b);
+ for(let j=0;j<cloud.length;j+=m){
+ let [u,v,w,o]=cloud[j],U=u*cg-v*sg,V=u*sg+v*cg,Z=w*ca-U*sa,scale=S*(1+spread*(j%31)/23),s=small?.92:Math.max(1,S*.005);
+ c.fillStyle=o?'#ff592f':Z>.29?'#ffffffdb':Z>.06?'#ebeae8aa':Z>-.2?'#cbcfd277':'#94979749';
+ c.fillRect((U*ca+w*sa)*scale,(V*cb-Z*sb)*scale,s,s)}
+
+ c.restore();
+ }
+ function loop(now){
+   frame=0;
+   if(!visible||still||document.hidden)return;
+   if(now-prev>=32){
+     t+=Math.min(.05,(now-prev)/1000);prev=now;
+     px+=(x-px)*.1;py+=(y-py)*.1;turn+=(Math.max(0,selected)*.125-turn)*.14;
+     draw();
+   }
+   frame=requestAnimationFrame(loop);
+ }
+ return {
+   dispose(){visible=false;cancelAnimationFrame(frame)},
+   show(active,width){
+     visible=active&&width>0&&!!c;
+     if(!visible||still){cancelAnimationFrame(frame);frame=0}
+     if(!visible){staticDrawn=false;return}
+     if(!clouds)generate();
+     if(W!==width){
+       staticDrawn=false;W=H=width;small=mobile.matches;
+       const ratio=Math.min(devicePixelRatio,1.6);
+       cv.width=cv.height=Math.round(W*ratio);c.setTransform(ratio,0,0,ratio,0,0);
+     }
+     if(still){if(!staticDrawn)draw();staticDrawn=true;return}
+     staticDrawn=false;
+     if(!frame)frame=requestAnimationFrame(loop);
+   }
+ };
 }
 
 function buildChapters(){
   const skills=$('#skills'),certs=$('#certificates');
-  const canvas=document.createElement('canvas');
-  canvas.className='instrument';
-  canvas.setAttribute('aria-hidden','true');
-  skills.querySelector('.block-title').append(canvas);
-  const wire=wireInstrument(canvas), rows=$$('#skills summary');
+  const canvas=skills.querySelector('canvas');
+  const wire=assemblySkills(skills,canvas);
   const cards=$$('.cert'),folio=document.createElement('button');
   folio.type='button';
   folio.className='folio';
@@ -93,10 +117,6 @@ function buildChapters(){
   certs.querySelector('.block-title').append(folio);
   const sheets=Array.from(folio.querySelectorAll('img'));
   let current=-1,swipe=null,dragged=false;
-  function chooseSkill(i){
-    rows.forEach((row,k)=>row.classList.toggle('traced',k===i));
-    wire.select(i);
-  }
   function chooseCard(i){
     if(i===current)return;
     current=i;
@@ -119,7 +139,7 @@ function buildChapters(){
     });
     select(0);
   }
-  bind(rows,chooseSkill);
+
   bind(cards,chooseCard);
   folio.addEventListener('pointerdown',e=>{
     dragged=false;
@@ -146,7 +166,7 @@ function buildChapters(){
     dispose:wire.dispose,
     measure(view){
       const box=canvas.getBoundingClientRect();
-      wire.show(box.bottom>0&&box.top<view,still?1:cap((view-box.top)/(.65*view)));
+      wire.show(box.bottom>0&&box.top<view,box.width);
       const rect=folio.getBoundingClientRect();
       const p=still?1:cap((view-rect.top)/(.54*view));
       folio.style.setProperty('--spread',p.toFixed(3));

@@ -75,11 +75,9 @@ function render(){
     Object.keys(job).filter(k=>/^b\d/.test(k)).map(k=>'<li>'+job[k]+'</li>').join('')+'</ul></div></details>').join('')+'</div>';
   $('#experience .block-title').insertAdjacentHTML('beforeend',aperture());
   aperturePose(-1);
-  $('#skills').innerHTML=title('skills')+'<div>'+Object.values(d.domains).map((group,i)=>{
-    const part=Object.values(d.skills).slice([0,10,16][i],[10,16,19][i]);
-    return '<details><summary>'+group+plus+'</summary><dl class="tools">'+part.map(t=>
-      '<div><dt>'+t.name+'</dt><dd>'+[t.u0,t.u1,t.u2].filter(Boolean).join(tr(' · ','، '))+'</dd></div>').join('')+'</dl></details>'
-  }).join('')+'</div>';
+  $('#skills').innerHTML=title('skills')+
+    '<div class="assembly"><canvas aria-hidden="true"></canvas><span class="skill-tag"></span></div>'+
+    '<div class="skill-list"></div><div class="domains" role="group" aria-label="'+words.skills+'"></div>';
   $('#research').innerHTML=title('research')+'<dl>'+Object.values(d.research).map(r=>
     '<div><dt>'+r.t+'</dt><dd>'+r.d+'</dd></div>').join('')+'</dl>';
   $('#certificates').innerHTML=title('certificates')+'<div>'+credentials.map((v,i)=>{
@@ -503,6 +501,7 @@ document.addEventListener('toggle',wake,true);
 
 render();
 setupSceneStops();
+if(location.hash==="#skills")$("#skills").scrollIntoView({behavior:"instant",block:"start"});
 // Keep the first view light. Prepare the arm in idle time or when scrolling begins.
 let armRequested=false;
 function requestArm(){

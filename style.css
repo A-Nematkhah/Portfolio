@@ -501,3 +501,39 @@ html[dir=rtl] .vertical .bio .intro{font-size:min(4.85vw,2.55svh);line-height:1.
   .skills .block-title{margin-bottom:15px}
 }
 .still .traced:before{transition:none}
+
+/* Skills — Assembly */
+#skills.skills{display:grid;grid-template-columns:1fr 1fr;gap:2svh 6vw;align-content:center;align-items:center;padding-bottom:5svh}
+#skills .block-title{grid-column:1/-1;position:static;margin:0;padding-bottom:2svh;border-bottom:1px solid #333}
+#skills .block-title h2{font-size:clamp(36px,4vw,76px)}
+#skills h2:after{content:'.';color:var(--signal)}
+.assembly{position:relative}
+.assembly canvas{display:block;aspect-ratio:1;width:min(100%,54svh,620px);height:auto;margin:auto}
+.skill-tag,.domains span,.skill-list button span{font:12px Fa,Mono,monospace;letter-spacing:.04em;color:#939393}
+.skill-tag{position:absolute;bottom:0;color:var(--signal);inset-inline-start:0}
+.skill-tag:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-inline-end:8px}
+.skill-list button{display:flex;align-items:center;gap:1.6vw;width:100%;font-size:clamp(17px,min(2vw,2.8svh),34px);line-height:1.25;letter-spacing:-.035em;color:#aaa;padding-block:clamp(7px,.82svh,16px)}
+.skill-list button:after{content:'+';font:18px Mono;margin-inline-start:auto}
+.skill-list button[aria-expanded=true]:after{content:'−'}
+.skill-list>div{border-bottom:1px solid #292929}
+.skill-list p{font-size:clamp(13px,1vw,19px);color:#ccc;margin:0 0 10px calc(1.6vw + 16px)}
+[dir=rtl] .skill-list p{margin:0 calc(1.6vw + 16px) 10px 0}
+.skill-list p span{display:inline-block}
+.skill-list p span+span:before{content:'/';color:var(--signal);margin:0 9px}
+.domains{grid-column:1/-1;display:flex;justify-content:space-between;gap:12px;border-top:1px solid #363636}
+.domains button{font-size:clamp(16px,1.62vw,32px);letter-spacing:-.04em;color:#aaa;padding:2svh 0}
+.domains span{margin-inline-end:12px}
+.skills button:is(:hover,[aria-expanded=true],[aria-pressed=true]){color:var(--white)}
+.skills button:is(:hover,[aria-expanded=true],[aria-pressed=true]) span{color:var(--signal)}
+:root[lang=fa] .skills button{letter-spacing:normal}
+:root:not(.still) .skill-list p{animation:showTools .35s both}
+@media(max-width:760px){
+ #skills.skills{grid-template-columns:100%;gap:14px}
+ #skills .domains{grid-row:2;border-top:none;gap:6px}
+ .domains button{flex:1;text-align:center;font-size:13px;padding:4px 0;line-height:1.35}
+ .domains span{display:block;margin:0 0 5px}
+ .assembly canvas{width:min(72vw,32svh)}
+ .skill-list button{min-height:44px;gap:16px;font-size:18px}
+ .skill-tag{font-size:10px;position:static;display:block;text-align:center;margin-top:6px}
+ .skill-tag[hidden]{display:none}
+}

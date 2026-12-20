@@ -69,12 +69,7 @@ function render(){
   $('.qualifications').insertAdjacentHTML('beforeend','<div class="stats">'+['projects','experience','technologies'].map(k=>
     '<div><strong dir="ltr">'+stats[k+'N']+'</strong><span>'+stats[k+'Label']+'</span></div>').join('')+'</div>');
   const title=k=>'<div class="block-title"><h2>'+words[k]+'</h2></div>';
-  $('#experience').innerHTML=title('experience')+'<div>'+Object.values(d.experience).reverse().map((job,i)=>
-    '<details class="job" '+(i?'':'open')+'><summary><time>'+job.year+'</time><span>'+job.role+'<small>'+job.co+'</small></span>'+plus+
-    '</summary><div class="description">'+(job.dept?'<p>'+job.dept+'</p>':'')+'<ul>'+
-    Object.keys(job).filter(k=>/^b\d/.test(k)).map(k=>'<li>'+job[k]+'</li>').join('')+'</ul></div></details>').join('')+'</div>';
-  $('#experience .block-title').insertAdjacentHTML('beforeend',aperture());
-  aperturePose(-1);
+  career=productionLine();
   $('#skills').innerHTML=title('skills')+
     '<div class="assembly"><canvas aria-hidden="true"></canvas><span class="skill-tag"></span></div>'+
     '<div class="skill-list"></div><div class="domains" role="group" aria-label="'+words.skills+'"></div>';
@@ -353,25 +348,110 @@ function placeText(p){
   introduction.style.translate='0 '+(15*(1-arrive)-14*leave)+'%';
   introduction.style.visibility=enter===0?'hidden':'visible';
 }
-// Concentric registration circles and radial leaves recall the iris cap.
-// Change the common tangency radius as the career entries pass through view.
-let irisStep=null;
-function aperture(){
-  return '<svg class="aperture" aria-hidden="true" viewBox="-110 -110 220 220"><circle r="104"/><circle r="98"/><g class="blade">'+Array.from({length:88},(_,i)=>
-    '<path transform="rotate('+(360*i/88)+')" opacity="'+(.25+.7*(.5+.5*Math.cos(i*Math.PI/11)))+'"/>').join('')+
-    '</g><circle class="lip" r="42"/></svg>';
+// The belt's unidirectional travel is independent of the selected job.
+let career,jobIndex=3,beltTravel=96;
+function productionLine(){
+ const el=$('#experience'), jobs=Object.values(d.experience),accent='#ff592f';
+ el.innerHTML='<h2>'+words.experience+'</h2><div class="posts" aria-live="polite">'+jobs.map(job=>
+   '<article><time>'+job.year+'</time><h3>'+job.role+'</h3><p>'+job.co+'</p>'+
+   (job.dept?'<small>'+job.dept+'</small>':'')+'<ul>'+
+   Object.keys(job).filter(k=>/^b\d/.test(k)).map(k=>'<li>'+job[k]+'</li>').join('')+'</ul></article>'
+ ).join('')+'</div><canvas aria-hidden="true"></canvas><div class="timeline" dir="ltr">'+
+ jobs.map((job,j)=>'<button data-job="'+j+'">'+job.year+'</button>').join('<i></i>')+
+ '<div><button aria-label="'+tr('Older job','سابقه قدیمی‌تر')+'">←</button><button aria-label="'+tr('Newer job','سابقه جدیدتر')+'">→</button></div></div>';
+ const posts=$$('#experience article'),buttons=$$('#experience [data-job]'),[older,newer]=$$('.timeline div button');
+ const canvas=el.querySelector('canvas'),c=canvas.getContext('2d');
+ let idx=jobIndex,w,h,py=0,tilt=0,prev=null,visible=false,invalid=true;
+ function select(j){
+   if(j<0||j>=jobs.length)return;
+   const changed=j!==idx;
+   idx=jobIndex=j;
+   posts.forEach((p,k)=>{
+     p.setAttribute('aria-hidden',k!==idx);
+     buttons[k].setAttribute('aria-pressed',k===idx);
+   });
+   older.disabled=j===0;newer.disabled=j===jobs.length-1;
+   if(changed&&!still)posts[j].animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:410,easing:'ease-out'});
+   invalid=true;if(changed)wake();
+ }
+ buttons.forEach((b,j)=>b.onclick=()=>select(j));
+ older.onclick=()=>select(idx-1);newer.onclick=()=>select(idx+1);
+ canvas.onpointermove=e=>{if(e.pointerType==='mouse')tilt=e.offsetY/canvas.clientHeight-.5};
+ canvas.onpointerleave=()=>tilt=0;
+ let start;
+ canvas.onpointerdown=e=>start=[e.clientX,e.clientY];
+ canvas.onpointercancel=()=>start=null;
+ canvas.onpointerup=e=>{
+   if(start&&Math.abs(e.clientX-start[0])>55&&Math.abs(e.clientY-start[1])<40)select(idx+(e.clientX<start[0]?1:-1));
+   start=null;
+ };
+ select(idx);
+function stroke(col,width=1){c.strokeStyle=col;c.lineWidth=width;c.stroke()}
+function path(pts,col,width=1,fill){
+ c.beginPath();pts.forEach(([x,y])=>c.lineTo(x,y));if(fill){c.closePath();c.fillStyle=fill;c.fill()}stroke(col,width)
 }
-function aperturePose(p){
-  if(p<0){irisStep=null;return}
-  const step=Math.round(175*p);
-  if(irisStep===step)return;
-  irisStep=step;
-  const r=16+44*(.5-.5*Math.cos(Math.PI*p));
-  const line='M0 -98 Q'+r+' -66 '+r+' 0 Q'+r+' 27 '+(r+14)+' 52';
-  const blades=$('.blade');
-  blades.setAttribute('transform','rotate('+(p*135)+')');
-  blades.querySelectorAll('path').forEach(path=>path.setAttribute('d',line));
-  $('.lip').setAttribute('r',r-3);
+function line(distance){
+ const scale=Math.min(w/720,h/560);c.scale(scale,scale);
+ const P=(x,y,z)=>[x*.85-y*.83,(x+y)*(.39+py*.055)-z+30];
+ function box(x,y,z,a,b,f,colors,edge='#929697'){
+ let p=P(x,y,z+f),q=P(x+a,y,z+f),r=P(x+a,y+b,z+f),s=P(x,y+b,z+f);
+ path([s,r,P(x+a,y+b,z),P(x,y+b,z)],edge,.85,colors[0]);
+ path([q,r,P(x+a,y+b,z),P(x+a,y,z)],edge,.85,colors[1]);
+ path([p,q,r,s],edge,.9,colors[2]);
+ }
+ let steel=['#25282a','#141517','#45494e'],dark=['#161718','#0e1011','#292c2f'],hot=['#cd431c','#812609','#ff6738'];
+ for(let x=-600;x<=600;x+=40){
+ path([P(x,-450,-85),P(x,450,-85)],'#26282b',.65);path([P(-600,x,-85),P(600,x,-85)],'#26282b',.65)
+ }
+ for(let y of [-78,62])for(let x of [-260,-8,245]){
+ box(x-6,y-6,-85,28,28,6,dark);box(x,y,-79,16,16,75,steel);
+ }
+ box(-294,-84,-22,588,168,21,dark);box(-294,-84,-5,588,8,20,steel);
+ for(let j=0;j<42;j++){
+ let x=-294+j*14;box(x,-74,0,12,148,7,steel,'#777c80');
+ path([P(x+6,-74,7),P(x+6,74,7)],'#c8cacc',1.3)
+ }
+ box(-294,76,-9,588,8,24,steel);
+ for(let x=-280;x<294;x+=17){let [X,Y]=P(x,84,3);c.fillStyle='#c2c6c8';c.fillRect(X,Y,2,2)}
+ box(-95,-95,0,22,16,148,steel);box(-100,-104,0,7,18,144,dark);
+ for(let j=0;j<4;j++){
+ let x=((j*148+distance)%592)-296;
+ let f=Math.min(1,(296-Math.abs(x))/45),a=85*f,b=92*f,z=(58+j%2*18)*f;
+ let active=j===3;box(x-a/2,-b/2,7,a,b,z,active?hot:dark,active?'#ff9674':'#ccd0d2');
+ for(let k of [-.32,.32])path([P(x+a*k,b/2,7),P(x+a*k,b/2,z+7),P(x+a*k,-b/2,z+7)],active?'#ffa486':'#919395',1.6)
+ }
+ path([P(-84,-75,140),P(-84,75,140),P(-84,75,8),P(-84,-75,8)],'#ff592f88',1,'#ff592f20');
+ box(-95,79,0,22,17,148,steel);box(-99,-96,136,30,193,18,steel);box(-96,-93,154,24,187,3,dark);
+ box(-96,30,157,20,30,8,hot,accent);
+ path([P(-98,97,124),P(-71,97,124)],accent,4);
+ for(let k=0;k<4;k++){let x=-235+k*145;path([P(x,120,-85),P(x+106,120,-85)],k===idx?accent:'#8b8e8f',2)}
+}
+
+ function measure(view){
+   const rect=canvas.getBoundingClientRect();
+   visible=!!c&&rect.bottom>0&&rect.top<view&&rect.width>0;
+   if(!visible){prev=null;return}
+   if(w!==rect.width||h!==rect.height){
+     w=rect.width;h=rect.height;
+     const ratio=Math.min(devicePixelRatio,2);
+     canvas.width=w*ratio;canvas.height=h*ratio;c.setTransform(ratio,0,0,ratio,0,0);
+     invalid=true;
+   }
+ }
+ function paint(now){
+   if(!visible)return false;
+   const dt=prev===null?0:Math.min(60,Math.max(0,now-prev));
+   if(!invalid&&(still||dt<32)&&prev!==null)return !still;
+   prev=now;invalid=false;
+   if(!still){beltTravel=(beltTravel+dt*.032)%592;py+=(tilt-py)*.09}
+   c.clearRect(0,0,w,h);c.save();c.translate(w/2,h/2);
+   c.save();line(beltTravel);c.restore();
+   const grad=c.createRadialGradient(0,0,0,0,0,w*.56);
+   grad.addColorStop(0,'white');grad.addColorStop(.68,'white');grad.addColorStop(1,'transparent');
+   c.globalCompositeOperation='destination-in';c.fillStyle=grad;c.fillRect(-w,-h,w*2,h*2);
+   c.restore();return !still;
+ }
+ return {el,select,measure,paint,canStep:dir=>idx-dir>=0&&idx-dir<jobs.length,step:dir=>select(idx-dir)};
 }
 const cap=x=>Math.min(1,Math.max(0,x));
 let frame,scene,lastDraw=0,elapsed=0,dirty=true;
@@ -436,8 +516,7 @@ function measure(){
     const active=el.hash==='#'+section.id;
     if(active)el.setAttribute('aria-current','location');else el.removeAttribute('aria-current');
   });
-  const career=$('#experience').getBoundingClientRect();
-  if(career.top<view&&career.bottom>0)aperturePose(still?.5:cap((view-career.top)/(view+career.height)));
+  career.measure(view);
   gallery.enter(view);
   chapters?.measure(view);
 }
@@ -473,7 +552,7 @@ function update(now){
   }
   lastTick=now;
   const atTop=topVisible;
-  if(!atTop&&!footVisible){lastDraw=0;return}
+  if(!atTop&&!footVisible){lastDraw=0;if(career.paint(now))frame=requestAnimationFrame(update);return}
   const dt=now-lastDraw;
   if(!scene||(!still&&dt>(changing?14:31))||(atTop?art:outro)!==scene){
     if(!still&&lastDraw)elapsed+=Math.min(.08,dt/1000)*.62;
@@ -501,7 +580,7 @@ document.addEventListener('toggle',wake,true);
 
 render();
 setupSceneStops();
-if(location.hash==="#skills")$("#skills").scrollIntoView({behavior:"instant",block:"start"});
+if(["#experience","#skills"].includes(location.hash))$(location.hash).scrollIntoView({behavior:"instant",block:"start"});
 // Keep the first view light. Prepare the arm in idle time or when scrolling begins.
 let armRequested=false;
 function requestArm(){

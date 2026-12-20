@@ -29,6 +29,15 @@ function setupSceneStops(){
   function step(dir){
     // Restoring focus after a dialog can shift the gallery by a few
     // pixels. Treat those offsets as the same page, in both directions.
+    // Read tall job descriptions before advancing. Share the same gesture
+    // threshold and cooldown as the neighbouring chapters.
+    const top=career.el.offsetTop,jobBottom=Math.max(top,top+career.el.offsetHeight-innerHeight);
+    if(scrollY>=top-42&&scrollY<=jobBottom+42){
+      const edge=dir>0?jobBottom:top;
+      if(jobBottom-top>16&&(edge-scrollY)*dir>2)return {native:true,end:edge,dir};
+      if(career.canStep(dir))return {job:dir};
+      return {end:dir>0?sections[sections.indexOf(career.el)+1].offsetTop:sections[1].offsetTop};
+    }
     const points=stops();
     const y=points.find(p=>Math.abs(p-scrollY)<Math.min(42,innerHeight*.05))??scrollY;
     const i=points.findIndex(p=>p>y+2);
@@ -49,6 +58,13 @@ function setupSceneStops(){
       if(last-end>innerHeight+85&&y>=last-2)return {end:last-innerHeight};
     }
     return {end};
+  }
+  function advance(next){
+    if(!next.job)return glide(next.end);
+    career.step(next.job);
+    const y=career.el.offsetTop;
+    if(Math.abs(scrollY-y)>2)scrollTo({top:y,behavior:'instant'});
+    land();
   }
   function glide(end){
     const y=scrollY,startTime=performance.now();
@@ -96,7 +112,7 @@ function setupSceneStops(){
     e.preventDefault();
     if(Math.sign(delta)!==Math.sign(amount))amount=0;
     amount+=delta;
-    if(Math.abs(amount)>=threshold())glide(next.end);
+    if(Math.abs(amount)>=threshold())advance(next);
   },{passive:false});
 
   addEventListener('touchstart',e=>{
@@ -121,7 +137,7 @@ function setupSceneStops(){
     e.preventDefault();
     if(Math.abs(dy)>=threshold()){
       const next=step(Math.sign(dy));
-      if(next&&!next.native){touch.blocked=true;glide(next.end)}
+      if(next&&!next.native){touch.blocked=true;advance(next)}
     }
   },{passive:false});
   for(const type of ['touchend','touchcancel'])addEventListener(type,()=>touch=null,{passive:true});
@@ -142,11 +158,11 @@ function setupSceneStops(){
     const next=step(e.key.endsWith('Up')||e.key===' '&&e.shiftKey?-1:1);
     if(!next)return;
     if(next.native){nativeLimit=next;return}
-    e.preventDefault();glide(next.end);
+    e.preventDefault();advance(next);
   });
   // Direct navigation and system accessibility settings take precedence.
   document.addEventListener('click',e=>{
-    if(e.target.closest('a[href^="#"],.motion,summary,#language,#menu'))reset();
+    if(e.target.closest('a[href^="#"],.motion,summary,#language,#menu,.timeline button'))reset();
   },true);
   let width=innerWidth,height=opening.offsetHeight;
   addEventListener('resize',()=>{

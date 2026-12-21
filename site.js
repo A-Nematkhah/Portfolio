@@ -42,7 +42,7 @@ function render(){
     city:tr('Tehran, IR','تهران، ایران'),role:tr('Mechatronic Engineer',d.hero.eyebrow),cv:d.nav.downloadCv,
     hello:tr('Hello','سلام'),invitation:tr('Let’s dive into my mind','بیا به دنیای ذهنم سر بزنیم'),
     firstLine:tr('I’m ','من ')+d.hero.firstName,lastLine:d.hero.lastName+tr('',' هستم'),
-    view:tr('View project','مشاهدهٔ پروژه'),top:tr('Back to top','بازگشت به بالا'),research:tr('Research','پژوهش'),
+    view:tr('View project','مشاهدهٔ پروژه'),top:tr('Back to top','بازگشت به بالا'),
     copy:tr('Copy email address','کپی آدرس ایمیل'),filter:tr('Filter projects','فیلتر پروژه‌ها'),
     grid:tr('Index','فهرست'),prev:d.common.prev,next:d.common.next,
     all:tr('All disciplines','همهٔ رشته‌ها'),expand:tr('Enlarge image','بزرگ‌نمایی تصویر')
@@ -53,8 +53,8 @@ function render(){
   $('#language').textContent=fa?'EN':'فارسی';
   $('#language').lang=fa?'en':'fa';
   $('#language').setAttribute('aria-label',fa?'Switch to English':'تغییر زبان به فارسی');
-  nav.innerHTML=['about','projects','experience','skills','research','certificates','contact'].map((k,i)=>
-    '<a href="#'+k+'" class="'+(i>2&&i<6?'menu-only':'')+'">'+words[k]+'</a>').join('')+
+  nav.innerHTML=['about','projects','experience','skills','certificates','contact'].map((k,i)=>
+    '<a href="#'+k+'" class="'+(['skills','certificates'].includes(k)?'menu-only':'')+'">'+words[k]+'</a>').join('')+
     '<a class="menu-only" href="cv.pdf" download="Amirhossein-Nematkhah-CV.pdf">'+words.cv+icon('download')+'</a>';
   toggleMenu(false);
   const a=d.about;
@@ -73,8 +73,6 @@ function render(){
   $('#skills').innerHTML=title('skills')+
     '<div class="assembly"><canvas aria-hidden="true"></canvas><span class="skill-tag"></span></div>'+
     '<div class="skill-list"></div><div class="domains" role="group" aria-label="'+words.skills+'"></div>';
-  $('#research').innerHTML=title('research')+'<dl>'+Object.values(d.research).map(r=>
-    '<div><dt>'+r.t+'</dt><dd>'+r.d+'</dd></div>').join('')+'</dl>';
   $('#certificates').innerHTML=title('certificates')+'<div>'+credentials.map((v,i)=>{
     const c=d.certificates.items[v.key];
     return '<button class="cert" data-cert="'+i+'"><span><strong>'+c.title+'</strong><small>'+c.issuer+' · '+c.issued+'</small></span>'+plus+'</button>'

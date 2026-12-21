@@ -74,7 +74,7 @@ time{font-variant-numeric:tabular-nums;color:#acacab;letter-spacing:.02em}
 .explore:after,.explore:before{content:'';position:absolute;top:100%;left:50%;height:clamp(12px,3.8vh,58px);width:1px;background:#ffffff4d}
 .explore:after{background:var(--signal);transform-origin:top;animation:tick 2.4s ease-in-out infinite}
 @keyframes tick{0%{transform:scaleY(0)}40%{transform:scaleY(1);transform-origin:top}41%{transform-origin:bottom}90%,100%{transform:scaleY(0);transform-origin:bottom}}
-.research,.certificates{background:var(--black)}
+.certificates{background:var(--black)}
 main,dialog,footer{--soft:#b3b4b4;--rule:#ffffff35}
 .block{padding:clamp(60px,8vw,150px) var(--gutter);position:relative}
 h2{font-size:clamp(3rem,6.6vw,9rem);line-height:1.1;letter-spacing:-.067em}
@@ -83,12 +83,12 @@ h2 sup{font:400 .96rem Mono,monospace;letter-spacing:0;vertical-align:top;displa
 .filter{position:relative;font-size:1rem;gap:12px;border-bottom:1px solid;padding-block:12px}
 .filter select{position:absolute;inset:0;width:100%;height:100%;opacity:0}
 .filter option{background:var(--paper);color:var(--black)}
-.career,.skills,.research,.certificates{display:grid;grid-template-columns:1fr 1fr;gap:7vw;align-items:start}
+.career,.skills,.certificates{display:grid;grid-template-columns:1fr 1fr;gap:7vw;align-items:start}
 
 .cert{width:100%;display:flex;align-items:center;justify-content:space-between;gap:20px;position:relative;border-top:1px solid var(--rule);padding:clamp(24px,2.7vw,60px) 0}
 .cert:last-child,details:last-child{border-bottom:1px solid var(--rule)}
 .cert>span{display:flex;flex-direction:column;gap:12px}
-.cert strong,h3,summary,.research dt{font-size:clamp(1.35rem,2.05vw,3rem);line-height:1.15;letter-spacing:-.052em;font-weight:400}
+.cert strong,h3,summary{font-size:clamp(1.35rem,2.05vw,3rem);line-height:1.15;letter-spacing:-.052em;font-weight:400}
 .cert small,summary small,dd,.sub,.job p,.sheet p{color:var(--soft);font-size:1rem;letter-spacing:-.02em;line-height:1.55}
 
 .symbol{width:26px;height:26px;stroke-width:1.25;transition:transform .3s,color .3s}
@@ -103,7 +103,7 @@ h2 sup{font:400 .96rem Mono,monospace;letter-spacing:0;vertical-align:top;displa
 .stats div{display:flex;gap:22px;align-items:center}
 .stats strong{font:400 clamp(2.5rem,5vw,6rem)/1 Inter,sans-serif;letter-spacing:-.07em}
 .stats span{max-width:13ch;color:var(--soft);font-size:1rem}
-.career,.skills,.research,.certificates{grid-template-columns:36% 1fr;gap:7vw}
+.career,.skills,.certificates{grid-template-columns:36% 1fr;gap:7vw}
 .block-title{position:sticky;top:calc(var(--header) + 40px)}
 .aperture{width:min(20vw,38vh,388px);height:auto;margin-top:clamp(38px,5vw,110px);color:#edece9}
 .aperture path{stroke:currentColor;fill:none;stroke-width:.4}
@@ -124,14 +124,12 @@ details[open] .symbol{transform:rotate(45deg)}
 .job ul{padding-inline-start:18px;color:var(--soft);line-height:1.75}
 .job li::marker{font-size:.72em}
 .job p{color:var(--white);margin-bottom:12px}
-.tools,.research dl{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:28px}
 .tools{padding-bottom:42px}
-.tools dd,.research dd{margin-top:6px}
+.tools dd{margin-top:6px}
 .tools dt{font-size:1.13rem;letter-spacing:-.025em}
 .tools dd{font-size:1rem}
-.research dl{gap:40px 30px}
-.research dl>div{border-top:1px solid var(--rule);padding:20px 0}
-.research dt,.cert strong{font-size:clamp(1.2rem,1.69vw,2.25rem)}
+.cert strong{font-size:clamp(1.2rem,1.69vw,2.25rem)}
 .cert{padding-block:26px}
 #contact{position:relative;isolation:isolate;display:grid;place-items:center;height:calc(100svh - var(--header));min-height:480px;overflow:hidden}
 #closing{z-index:-1;opacity:.9;mask-image:linear-gradient(black 19%,#0002 41%,#0002 54%,black 73%)}
@@ -201,12 +199,11 @@ html[dir=rtl] .bar,html[dir=rtl] .location time{font-family:Mono}
   #head{font-size:.875rem}
   nav{gap:24px;inset-inline-start:46%}
   .utilities{gap:15px}
-  .career,.skills,.research,.certificates{gap:5vw}
+  .career,.skills,.certificates{gap:5vw}
   .stats div{gap:12px}
   .stats span{font-size:.9375rem}
   .bar{gap:2px}
-  .tools,.research dl{grid-template-columns:1fr}
-  .research dl{gap:0}
+  .tools{grid-template-columns:1fr}
 }
 @media(max-width:760px){
   :root{--header:66px;--gutter:6vw;--unit:6vw}
@@ -238,9 +235,9 @@ html[dir=rtl] .bar,html[dir=rtl] .location time{font-family:Mono}
 
   .filter{font-size:.875rem;gap:8px}
 
-  .career,.skills,.research,.certificates{display:block}
+  .career,.skills,.certificates{display:block}
 
-  .cert strong,summary,.research dt{font-size:clamp(1.125rem,4.4vw,1.65rem);letter-spacing:-.04em}
+  .cert strong,summary{font-size:clamp(1.125rem,4.4vw,1.65rem);letter-spacing:-.04em}
   .cert small,summary small{font-size:.875rem}
   .cert .symbol{width:18px;height:18px}
 
@@ -253,7 +250,6 @@ html[dir=rtl] .bar,html[dir=rtl] .location time{font-family:Mono}
   .job time{min-width:60px;margin-top:2px}
   summary{gap:12px}
   .job .description{margin-inline-start:0}
-  .research dl{gap:0;grid-template-columns:1fr}
   .tools{gap:26px}
   .tools dd,.tools dt{overflow-wrap:anywhere}
   .tools dd{font-size:.9375rem}

@@ -617,3 +617,18 @@ else{
   addEventListener('scroll',requestArm,{once:true,passive:true});
   setTimeout(requestArm,1400);
 }
+
+// Scatter the opening's pale points across the empty space between scenes.
+// Staggered rows keep both the first 16 and the full set evenly distributed.
+{
+  const dust=$('#dust');
+  for(let i=0;i<40;i++){
+    const point=document.createElement('i');
+    const period=13+Math.random()*14;
+    const x=(i%4+Math.random())*25;
+    const y=((Math.floor(i/4)+i%4)%4+Math.random())*25;
+    point.style.cssText=`left:${x}%;top:${y}%;--size:${1.2+Math.random()**2*1.4}px;
+      --period:${period}s;--phase:-${Math.random()*period*2}s;--sway:${Math.random()*160-80}px`;
+    dust.append(point);
+  }
+}

@@ -122,7 +122,7 @@ function buildChapters(){
       <svg aria-hidden="true" width="0" height="0"><defs><clipPath id="paper-edge" clipPathUnits="objectBoundingBox">
         <path d="M0 0 H1 Q.97 .5 1 1 H0 Q.03 .5 0 0"/>
       </clipPath></defs></svg>
-      <div class="cert-roll"><div class="cert-film">${credentials.map(ref=>'<div class="cert-page"><img loading="lazy" draggable="false" decoding="async" alt="" src="'+ref.img+'"></div>').join('')}</div>
+      <div class="cert-roll"><canvas class="cert-film" aria-hidden="true"></canvas>
       <button class="cert-above" aria-label="${words.next}"></button>
       <button class="cert-focus" aria-haspopup="dialog"></button>
       <button class="cert-below" aria-label="${words.prev}"></button></div>
@@ -139,19 +139,85 @@ function buildChapters(){
       </div>
     </div>`;
   const find=sel=>certs.querySelector(sel),film=find('.cert-film'),reel=find('.cert-roll');
-  const pages=Array.from(film.children),focus=find('.cert-focus');
+  const focus=find('.cert-focus'),ctx=film.getContext('2d'),edge=find('#paper-edge path');
   const wrap=n=>(n%count+count)%count;
+  let position=certIndex,from=position,to=position,start=0,raf=0,disposed=false;
+  let w=0,h=0,paper=0,lip=0,ready=false;
+  const images=credentials.map(()=>new Image());
+  const observer=new ResizeObserver(layout);
+  observer.observe(reel);
+  function layout(){
+    const ratio=Math.min(devicePixelRatio,2);
+    w=film.width=Math.round(reel.clientWidth*ratio);
+    h=film.height=Math.round(reel.clientHeight*ratio);
+    paper=Math.round(focus.clientHeight*ratio);
+    lip=Math.round((h-paper)/2);paper=h-2*lip;
+    if(w&&lip>0){
+      const v=lip/h;
+      // Both the image and hit area follow the projected cylinder.
+      edge.setAttribute('d',`M.105 0 H.895 Q1 ${v*.19} 1 ${v} V${1-v} Q1 ${1-v*.19} .895 1 H.105 Q0 ${1-v*.19} 0 ${1-v} V${v} Q0 ${v*.19} .105 0Z`);
+      drawRoll();
+    }
+  }
+  function drawRoll(){
+    if(!ctx||!ready||disposed||!w||!paper||lip<=0)return;
+    // Map a horizontal strip of the continuous paper to the display.
+    function strip(y,rows,x,width,source,depth){
+      ctx.fillStyle='#fff';
+      ctx.fillRect(x,y,width,rows);
+      let j=Math.floor(source/paper),end=source+depth;
+      while(j*paper<end){
+        const image=images[wrap(-j)],top=j*paper;
+        const a=Math.max(source,top),b=Math.min(end,top+paper);
+        const dy=y+(a-source)*rows/depth,dh=(b-a)*rows/depth;
+        if(image.naturalWidth&&dh>0){
+          const iw=Math.min(.978,image.naturalWidth/image.naturalHeight/1.46)*width;
+          ctx.drawImage(image,0,(a-top)*image.naturalHeight/paper,image.naturalWidth,(b-a)*image.naturalHeight/paper,
+            x+(width-iw)/2,dy,iw,dh);
+        }
+        j++;
+      }
+    }
+    const offset=-position*paper;
+    strip(lip,paper,0,w,offset,paper);
+    // At the tangent, the scale is 1. Compress more paper into each
+    // row as the surface turns away; keep the middle document flat.
+    const arc=t=>Math.asin(.995*t)*lip/.995;
+    const inset=t=>{
+      const u=(Math.sqrt(.19*.19+.62*t)-.19)/.62;
+      return .105*w*u*u;
+    };
+    for(let y=0;y<lip;y++){
+      const b=Math.min(lip,y+1),a=y/lip,t=b/lip;
+      const x=Math.max(0,inset(a)-1),width=w-2*x;
+      strip(lip-b,b-y,x,width,offset-arc(t),arc(t)-arc(a));
+      strip(h-lip+y,b-y,x,width,offset+paper+arc(a),arc(t)-arc(a));
+    }
+    for(const side of [0,1]){
+      const grad=ctx.createLinearGradient(0,side?h:0,0,side?h-lip:lip);
+      grad.addColorStop(0,'#050608ed');
+      grad.addColorStop(.22,'#0b0d11a6');
+      grad.addColorStop(.62,'#191b2044');
+      grad.addColorStop(.84,'#ffffff24');
+      grad.addColorStop(1,'#ffffff00');
+      ctx.fillStyle=grad;ctx.fillRect(0,side?h-lip:0,w,lip);
+    }
+  }
+  function animate(now){
+    raf=0;
+    const t=still?1:cap((now-start)/560);
+    position=t===1?to:from+(to-from)*t*t*(3-2*t);
+    drawRoll();
+    if(t<1)raf=requestAnimationFrame(animate);
+  }
   function certSelect(j){
+    const delta=wrap(j-certIndex+2)-2;
     certIndex=wrap(j);
     const item=info(certIndex);
-    pages.forEach((page,k)=>{
-      const delta=wrap(certIndex-k+2)-2;
-      const distance=Math.abs(delta);
-      page.style.setProperty('--offset',delta);
-      page.style.zIndex=3-distance;
-      page.classList.toggle('center',!distance);
-      page.classList.toggle('away',distance>1);
-    });
+    if(delta){
+      from=position;to+=delta;start=performance.now();
+      cancelAnimationFrame(raf);animate(start);
+    }
     find('.cert-count').textContent=num(certIndex+1)+' / '+num(count);
     find('.project-meta span').textContent=item.issuer+' · '+item.issued;
     find('.cert-title').textContent=item.title;
@@ -173,22 +239,32 @@ function buildChapters(){
   reel.onpointermove=e=>{
     if(drag===null||!(e.buttons&1))return;
     if(Math.abs(e.clientY-drag)>6&&!suppress){suppress=true;reel.setPointerCapture(e.pointerId)}
-    if(suppress&&!still)film.style.translate='0 '+Math.max(-65,Math.min(65,(e.clientY-drag)*.42))+'px';
+    if(suppress&&!still){cancelAnimationFrame(raf);position=to+Math.max(-.34,Math.min(.34,(e.clientY-drag)/focus.clientHeight));drawRoll()}
   };
   reel.onpointerup=e=>{
     if(drag!==null&&Math.abs(e.clientY-drag)>38)certStep(Math.sign(e.clientY-drag));
-    drag=null;film.style.translate='';
+    else if(suppress){from=position;start=performance.now();cancelAnimationFrame(raf);animate(start)}
+    drag=null;
   };
-  reel.onpointercancel=()=>{drag=null;film.style.translate=''};
+  reel.onpointercancel=()=>{drag=null;position=to;drawRoll()};
   reel.addEventListener('click',e=>{if(suppress&&e.detail)e.stopPropagation();suppress=false},true);
   certSelect(certIndex);
   return {
     certs,certSelect,certStep,canStep:dir=>certIndex+dir>=0&&certIndex+dir<count,
-    dispose:wire.dispose,
+    dispose(){disposed=true;observer.disconnect();cancelAnimationFrame(raf);wire.dispose()},
     measure(view){
       const box=canvas.getBoundingClientRect();
       wire.show(box.bottom>0&&box.top<view,box.width);
       const rect=certs.getBoundingClientRect();
+      if(!ready&&rect.top<view*2){
+        ready=true;
+        images.forEach((image,i)=>{
+          image.decoding='async';
+          image.onload=drawRoll;
+          image.src=credentials[i].img;
+        });
+        layout();
+      }
       if(rect.bottom<0||rect.top>view)return;
       const p=still?0:Math.max(-1,Math.min(1,rect.top/view));
       reel.style.transform='scale('+(1-.19*Math.abs(p))+')';

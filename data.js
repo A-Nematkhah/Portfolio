@@ -1081,6 +1081,12 @@ const projects = [
 ];
 const credentials = [
   {
+    "key": "dc4fd977",
+    "id": "dc4fd977-1147-415a-8811-136975cc588c",
+    "url": "https://cs50.harvard.edu/certificates/dc4fd977-1147-415a-8811-136975cc588c",
+    "img": "pictures/cert-5.png"
+  },
+  {
     "key": "1FB53901",
     "id": "1FB53901",
     "url": "https://faradars.org/verify/1FB53901",
@@ -1103,11 +1109,5 @@ const credentials = [
     "id": "5377F27D",
     "url": "https://faradars.org/verify/5377F27D",
     "img": "pictures/cert-4.png"
-  },
-  {
-    "key": "dc4fd977",
-    "id": "dc4fd977-1147-415a-8811-136975cc588c",
-    "url": "https://cs50.harvard.edu/certificates/dc4fd977-1147-415a-8811-136975cc588c",
-    "img": "pictures/cert-5.png"
   }
 ];

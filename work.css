@@ -199,33 +199,14 @@ html[dir=rtl] #work-title{line-height:1.5}
 .cert-count{color:#c7c9cc;white-space:nowrap}
 .verify{margin-inline-start:auto;font-size:.95rem;display:flex;gap:10px;align-items:center;min-height:44px}
 .verify span,.verify:hover{color:var(--signal)}
-.cert-reel{position:absolute;inset:calc(var(--header) + var(--toolbar)) 0 var(--line);overflow:hidden;contain:paint;container-type:size;user-select:none;touch-action:pan-y pinch-zoom;mask-image:linear-gradient(transparent,#000 8% 92%,transparent)}
+.cert-reel{position:absolute;inset:calc(var(--header) + var(--toolbar)) 0 var(--line);overflow:hidden;contain:paint;container-type:size;user-select:none;touch-action:pan-y pinch-zoom;mask-image:linear-gradient(transparent,#000 1.8% 98.2%,transparent)}
 .cert-roll{
-  --paper-height:min(65vw,80cqh);
+  --paper-height:min(65vw,76cqh);
   position:absolute;inset:0;width:calc(var(--paper-height)*1.46);margin:auto;
   clip-path:url(#paper-edge);isolation:isolate;background:#dedede;
 }
-.cert-roll:after{
-  content:'';position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(#0009,transparent 13% 87%,#0009),
-    linear-gradient(90deg,#0002,transparent 2.7% 97.3%,#0002)
-}
-.cert-film{position:absolute;inset:0;pointer-events:none}
-.cert-page,.cert-focus{
-  position:absolute;top:50%;left:0;width:100%;height:var(--paper-height);
-  transform:translateY(-50%)
-}
-.cert-page{
-  background:white;display:grid;place-items:center;
-  transform:translateY(calc(-50% + var(--offset)*100%));
-  filter:brightness(.67) grayscale(.65);
-  transition:transform .56s cubic-bezier(.21,.78,.24,1),filter .5s ease;
-}
-.cert-page:before{content:'';position:absolute;inset:-1px 0;background:white}
-.cert-page:after{content:'';position:absolute;inset:0 0 auto;border-top:1px dashed #989898}
-.cert-page img{position:absolute;width:96.8%;height:100%;object-fit:contain}
-.cert-page.center{filter:none}
-.cert-page.away{visibility:hidden;transition:none}
+.cert-film{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cert-focus{position:absolute;top:50%;left:0;width:100%;height:var(--paper-height);transform:translateY(-50%)}
 .cert-roll button{touch-action:pan-y pinch-zoom}
 .cert-focus{cursor:zoom-in}
 .cert-above,.cert-below{position:absolute;left:0;width:100%;height:calc((100% - var(--paper-height))/2)}

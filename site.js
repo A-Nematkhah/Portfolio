@@ -348,8 +348,8 @@ function placeText(p){
   introduction.style.translate='0 '+(15*(1-arrive)-14*leave)+'%';
   introduction.style.visibility=enter===0?'hidden':'visible';
 }
-// The belt's unidirectional travel is independent of the selected job.
-let career,jobIndex=3,beltTravel=96;
+// One indexed conveyor pitch per career milestone.
+let career,jobIndex=0;
 function productionLine(){
  const el=$('#experience'), jobs=Object.values(d.experience),accent='#ff592f';
  el.innerHTML='<h2>'+words.experience+'</h2><div class="posts" aria-live="polite">'+jobs.map(job=>
@@ -361,10 +361,18 @@ function productionLine(){
  '<div><button aria-label="'+tr('Older job','سابقه قدیمی‌تر')+'">←</button><button aria-label="'+tr('Newer job','سابقه جدیدتر')+'">→</button></div></div>';
  const posts=$$('#experience article'),buttons=$$('#experience [data-job]'),[older,newer]=$$('.timeline div button');
  const canvas=el.querySelector('canvas'),c=canvas.getContext('2d');
- let idx=jobIndex,w,h,py=0,tilt=0,prev=null,visible=false,invalid=true;
+ let idx=jobIndex,w,h,visible=false,invalid=true;
+ const pitch=148,period=jobs.length*pitch;
+ let position=idx,from=idx,started=0;
+ function travel(now){
+   if(still||from===idx)return idx;
+   const t=cap((now-started)/560);
+   return from+(idx-from)*t*t*t*(10+t*(6*t-15));
+ }
  function select(j){
    if(j<0||j>=jobs.length)return;
    const changed=j!==idx;
+   if(changed){started=performance.now();from=position}
    idx=jobIndex=j;
    posts.forEach((p,k)=>{
      p.setAttribute('aria-hidden',k!==idx);
@@ -376,8 +384,6 @@ function productionLine(){
  }
  buttons.forEach((b,j)=>b.onclick=()=>select(j));
  older.onclick=()=>select(idx-1);newer.onclick=()=>select(idx+1);
- canvas.onpointermove=e=>{if(e.pointerType==='mouse')tilt=e.offsetY/canvas.clientHeight-.5};
- canvas.onpointerleave=()=>tilt=0;
  let start;
  canvas.onpointerdown=e=>start=[e.clientX,e.clientY];
  canvas.onpointercancel=()=>start=null;
@@ -386,13 +392,14 @@ function productionLine(){
    start=null;
  };
  select(idx);
+ document.fonts.ready.then(()=>{if(canvas.isConnected){invalid=true;wake()}});
 function stroke(col,width=1){c.strokeStyle=col;c.lineWidth=width;c.stroke()}
 function path(pts,col,width=1,fill){
  c.beginPath();pts.forEach(([x,y])=>c.lineTo(x,y));if(fill){c.closePath();c.fillStyle=fill;c.fill()}stroke(col,width)
 }
 function line(distance){
  const scale=Math.min(w/720,h/560);c.scale(scale,scale);
- const P=(x,y,z)=>[x*.85-y*.83,(x+y)*(.39+py*.055)-z+30];
+ const P=(x,y,z)=>[x*.85-y*.83,(x+y)*.39-z+30];
  function box(x,y,z,a,b,f,colors,edge='#929697'){
  let p=P(x,y,z+f),q=P(x+a,y,z+f),r=P(x+a,y+b,z+f),s=P(x,y+b,z+f);
  path([s,r,P(x+a,y+b,z),P(x,y+b,z)],edge,.85,colors[0]);
@@ -413,24 +420,38 @@ function line(distance){
  }
  box(-294,76,-9,588,8,24,steel);
  for(let x=-280;x<294;x+=17){let [X,Y]=P(x,84,3);c.fillStyle='#c2c6c8';c.fillRect(X,Y,2,2)}
- box(-95,-95,0,22,16,148,steel);box(-100,-104,0,7,18,144,dark);
- for(let j=0;j<4;j++){
- let x=((j*148+distance)%592)-296;
- let f=Math.min(1,(296-Math.abs(x))/45),a=85*f,b=92*f,z=(58+j%2*18)*f;
- let active=j===3;box(x-a/2,-b/2,7,a,b,z,active?hot:dark,active?'#ff9674':'#ccd0d2');
- for(let k of [-.32,.32])path([P(x+a*k,b/2,7),P(x+a*k,b/2,z+7),P(x+a*k,-b/2,z+7)],active?'#ffa486':'#919395',1.6)
+ // The scanner sits between two resting positions, clear of the dates.
+ const gate=-110;
+ box(gate-11,-95,0,22,16,148,steel);box(gate-16,-104,0,7,18,144,dark);
+ const parcels=jobs.map((job,j)=>({
+   year:job.year,j,x:((distance-j*pitch+period*1.5+pitch/2)%period)-period/2
+ })).sort((a,b)=>a.x-b.x);
+ for(const {year,j,x} of parcels){
+   const f=Math.min(1,(period/2-Math.abs(x))/62),a=118*f,b=99*f,z=85*f;
+   const active=j===idx;
+   box(x-a/2,-b/2,7,a,b,z,active?hot:dark,active?'#ff9674':'#ccd0d2');
+   for(const k of [-.42,.42])path([P(x+a*k,b/2,7),P(x+a*k,b/2,z+7),P(x+a*k,-b/2,z+7)],active?'#ffa486':'#919395',1.4);
+   // Project the text in the local coordinates of the long front face.
+   if(f>.03){
+     const [u,v]=P(x,b/2,7+z*.55);
+     c.save();c.transform(.85*f,.39*f,0,f,u,v);
+     c.textAlign='center';c.textBaseline='middle';c.direction=fa?'rtl':'ltr';
+     c.fillStyle='#fff';c.font='bold 36px Fa,Inter,sans-serif';
+     c.fillText(year,0,0,94);
+     c.restore();
+   }
  }
- path([P(-84,-75,140),P(-84,75,140),P(-84,75,8),P(-84,-75,8)],'#ff592f88',1,'#ff592f20');
- box(-95,79,0,22,17,148,steel);box(-99,-96,136,30,193,18,steel);box(-96,-93,154,24,187,3,dark);
- box(-96,30,157,20,30,8,hot,accent);
- path([P(-98,97,124),P(-71,97,124)],accent,4);
+ path([P(gate,-75,140),P(gate,75,140),P(gate,75,8),P(gate,-75,8)],'#ff592f88',1,'#ff592f20');
+ box(gate-11,79,0,22,17,148,steel);box(gate-15,-96,136,30,193,18,steel);box(gate-12,-93,154,24,187,3,dark);
+ box(gate-12,30,157,20,30,8,hot,accent);
+ path([P(gate-14,97,124),P(gate+13,97,124)],accent,4);
  for(let k=0;k<4;k++){let x=-235+k*145;path([P(x,120,-85),P(x+106,120,-85)],k===idx?accent:'#8b8e8f',2)}
 }
 
  function measure(view){
    const rect=canvas.getBoundingClientRect();
    visible=!!c&&rect.bottom>0&&rect.top<view&&rect.width>0;
-   if(!visible){prev=null;return}
+   if(!visible){invalid=true;return}
    if(w!==rect.width||h!==rect.height){
      w=rect.width;h=rect.height;
      const ratio=Math.min(devicePixelRatio,2);
@@ -440,18 +461,16 @@ function line(distance){
  }
  function paint(now){
    if(!visible)return false;
-   const dt=prev===null?0:Math.min(60,Math.max(0,now-prev));
-   if(!invalid&&(still||dt<32)&&prev!==null)return !still;
-   prev=now;invalid=false;
-   if(!still){beltTravel=(beltTravel+dt*.032)%592;py+=(tilt-py)*.09}
+   if(!invalid&&position===idx)return false;
+   position=travel(now);invalid=false;
    c.clearRect(0,0,w,h);c.save();c.translate(w/2,h/2);
-   c.save();line(beltTravel);c.restore();
+   c.save();line(position*pitch);c.restore();
    const grad=c.createRadialGradient(0,0,0,0,0,w*.56);
    grad.addColorStop(0,'white');grad.addColorStop(.68,'white');grad.addColorStop(1,'transparent');
    c.globalCompositeOperation='destination-in';c.fillStyle=grad;c.fillRect(-w,-h,w*2,h*2);
-   c.restore();return !still;
+   c.restore();return position!==idx;
  }
- return {el,select,measure,paint,canStep:dir=>idx-dir>=0&&idx-dir<jobs.length,step:dir=>select(idx-dir)};
+ return {el,select,measure,paint,canStep:dir=>idx+dir>=0&&idx+dir<jobs.length,step:dir=>select(idx+dir)};
 }
 const cap=x=>Math.min(1,Math.max(0,x));
 let frame,scene,lastDraw=0,elapsed=0,dirty=true;

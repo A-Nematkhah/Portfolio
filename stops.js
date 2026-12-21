@@ -26,7 +26,7 @@ function setupSceneStops(){
     const blocks=sections.slice(1).map(el=>Math.min(limit,el.offsetTop));
     return [0,h,2*h,3*h,...blocks,limit].filter((y,i,a)=>!i||y-a[i-1]>2);
   }
-  function step(dir){
+  function step(dir,onPaper=false){
     // Restoring focus after a dialog can shift the gallery by a few
     // pixels. Treat those offsets as the same page, in both directions.
     // Read tall job descriptions before advancing. Share the same gesture
@@ -40,7 +40,7 @@ function setupSceneStops(){
     }
     // A vertical gesture advances one document before leaving the section.
     const reelTop=chapters.certs.offsetTop;
-    if(Math.abs(scrollY-reelTop)<42&&chapters.canStep(dir))return {certificate:dir};
+    if(onPaper&&Math.abs(scrollY-reelTop)<42&&chapters.canStep(dir))return {certificate:dir};
     const points=stops();
     const y=points.find(p=>Math.abs(p-scrollY)<Math.min(42,innerHeight*.05))??scrollY;
     const i=points.findIndex(p=>p>y+2);
@@ -107,7 +107,7 @@ function setupSceneStops(){
     }
     releaseAt=0;
     if(gap>480)amount=0;
-    const next=step(Math.sign(delta));
+    const next=step(Math.sign(delta),!!e.target.closest('.cert-roll'));
     if(!next)return;
     if(next.native){
       nativeLimit=next;
@@ -127,7 +127,7 @@ function setupSceneStops(){
     touch=null;
     if(!allowed()||e.touches.length!==1)return;
     const p=e.touches[0];
-    touch={x:p.clientX,y:p.clientY,blocked:!!frame,reel:!!e.target.closest('.reel')};
+    touch={x:p.clientX,y:p.clientY,blocked:!!frame,onPaper:!!e.target.closest('.cert-roll'),reel:!!e.target.closest('.reel')};
   },{passive:true});
   addEventListener('touchmove',e=>{
     if(!touch||!allowed()||e.touches.length!==1||!e.cancelable)return;
@@ -137,14 +137,14 @@ function setupSceneStops(){
       if(touch.reel&&Math.max(Math.abs(dx),Math.abs(dy))<6)return;
       if(Math.abs(dx)>1.5*Math.abs(dy)){touch=null;return}
       if(!dy)return;
-      touch.axis=step(Math.sign(dy));
+      touch.axis=step(Math.sign(dy),touch.onPaper);
     }
     if(touch.blocked||paused()){e.preventDefault();return}
     if(!touch.axis)return;
     if(touch.axis.native){nativeLimit=touch.axis;return}
     e.preventDefault();
     if(Math.abs(dy)>=threshold()){
-      const next=step(Math.sign(dy));
+      const next=step(Math.sign(dy),touch.onPaper);
       if(next&&!next.native){touch.blocked=true;advance(next)}
     }
   },{passive:false});
@@ -163,7 +163,7 @@ function setupSceneStops(){
     if(!['ArrowUp','ArrowDown','PageUp','PageDown',' '].includes(e.key)||e.target.closest('select,input,textarea,[contenteditable]')||
       (e.key===' '&&e.target.closest('summary,button,a')))return;
     if(paused()||e.repeat){e.preventDefault();return}
-    const next=step(e.key.endsWith('Up')||e.key===' '&&e.shiftKey?-1:1);
+    const next=step(e.key.endsWith('Up')||e.key===' '&&e.shiftKey?-1:1,!!e.target.closest('#certificates'));
     if(!next)return;
     if(next.native){nativeLimit=next;return}
     e.preventDefault();advance(next);

@@ -120,12 +120,12 @@ function buildChapters(){
     </div>
     <div class="cert-reel">
       <svg aria-hidden="true" width="0" height="0"><defs><clipPath id="paper-edge" clipPathUnits="objectBoundingBox">
-        <path d="M.012 0 H.988 Q1 0 1 .018 Q.946 .5 1 .982 Q1 1 .988 1 H.012 Q0 1 0 .982 Q.054 .5 0 .018 Q0 0 .012 0"/>
+        <path d="M0 0 H1 Q.97 .5 1 1 H0 Q.03 .5 0 0"/>
       </clipPath></defs></svg>
-      <div class="cert-film">${credentials.map(ref=>'<div class="cert-page"><img loading="lazy" draggable="false" decoding="async" alt="" src="'+ref.img+'"></div>').join('')}</div>
+      <div class="cert-roll"><div class="cert-film">${credentials.map(ref=>'<div class="cert-page"><img loading="lazy" draggable="false" decoding="async" alt="" src="'+ref.img+'"></div>').join('')}</div>
       <button class="cert-above" aria-label="${words.next}"></button>
       <button class="cert-focus" aria-haspopup="dialog"></button>
-      <button class="cert-below" aria-label="${words.prev}"></button>
+      <button class="cert-below" aria-label="${words.prev}"></button></div>
     </div>
     <div class="work-line">
       <div class="work-intro" aria-live="polite" aria-atomic="true">
@@ -138,7 +138,7 @@ function buildChapters(){
         <button class="cert-next">${words.next}</button>
       </div>
     </div>`;
-  const find=sel=>certs.querySelector(sel),film=find('.cert-film'),reel=find('.cert-reel');
+  const find=sel=>certs.querySelector(sel),film=find('.cert-film'),reel=find('.cert-roll');
   const pages=Array.from(film.children),focus=find('.cert-focus');
   const wrap=n=>(n%count+count)%count;
   function certSelect(j){
@@ -191,7 +191,7 @@ function buildChapters(){
       const rect=certs.getBoundingClientRect();
       if(rect.bottom<0||rect.top>view)return;
       const p=still?0:Math.max(-1,Math.min(1,rect.top/view));
-      film.style.transform='scale('+(1-.19*Math.abs(p))+')';
+      reel.style.transform='scale('+(1-.19*Math.abs(p))+')';
       certs.style.setProperty('--drift',p*24+'%');
     }
   };

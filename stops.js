@@ -3,9 +3,9 @@
 // One intentional gesture per scene. An expanded section can be read
 // continuously until its last line, even on short screens.
 function setupSceneStops(){
-  const pause=620, quiet=125;
-  let bridge=null;
-  function cleanup(){bridge?.dispose();bridge=null}
+  const pause=350, quiet=125;
+  let bridge=null,steer=null;
+  function cleanup(){steer=null;bridge?.dispose();bridge=null}
   let frame=0, releaseAt=0, previousWheel=-Infinity, lastDelta=0, amount=0, touch=null, nativeLimit=null;
   const allowed=()=>!still&&!document.hidden&&!document.querySelector('dialog[open]')&&!document.body.classList.contains('menu-open');
   const atWork=()=>Math.abs(scrollY-sections[1].offsetTop)<innerHeight*.35;
@@ -18,8 +18,9 @@ function setupSceneStops(){
     touch=nativeLimit=null;
   }
   function land(){
+    const rest=bridge?pause:620;
     cleanup();frame=amount=0;
-    releaseAt=performance.now()+pause;
+    releaseAt=performance.now()+rest;
     nativeLimit=null;
   }
   function stops(){
@@ -84,18 +85,37 @@ function setupSceneStops(){
     const startTime=performance.now();
     const duration=bridge?.duration??(Math.min(y,end)<3*opening.offsetHeight?990:720);
     amount=0;nativeLimit=null;
-    let expected=y;
+    let expected=y,last=startTime,t=0,target=1,speed=1,opposite=0;
+    // Keep a single playhead when the user turns around. Filter out touchpad
+    // recoil, then brake and accelerate along the original path.
+    // Integrate velocity analytically so a slow frame doesn't stretch the ride.
+    function integrate(now){
+      const dt=Math.max(0,now-last);
+      last+=dt;
+      const before=speed;
+      speed=target+(speed-target)*Math.exp(-dt/52);
+      t=cap(t+(target*dt+52*(before-speed))/duration);
+      if(t>1-1e-9)t=1;else if(t<1e-9)t=0;
+      return dt;
+    }
+    if(bridge)steer=delta=>{
+      if(Math.sign(delta)===Math.sign(end-y)*target){opposite=0;return}
+      opposite+=Math.abs(delta);
+      if(opposite>=36){integrate(performance.now());target=-target;opposite=0}
+    };
     function draw(now){
       if(!allowed()||Math.abs(scrollY-expected)>2)return reset();
-      const t=cap((now-startTime)/duration);
-      if(bridge){
-        try{bridge.paint(t)}catch(error){cleanup();console.warn('Scene transition skipped',error)}
-      }
-      const u=bridge?cap((t-.2)/.6):t;
+      const dt=bridge?integrate(now):0;
+      if(!bridge)t=cap((now-startTime)/duration);
+      // Slightly faster pickup, longer coast. Keep both ends at zero velocity.
+      const u=bridge?t+.48*t*t*(1-t)*(1-t):t;
       expected=y+(end-y)*u*u*u*(10+u*(6*u-15));
       scrollTo({top:expected,behavior:'instant'});
+      if(bridge){
+        try{bridge.paint(t,expected,dt)}catch(error){cleanup();console.warn('Scene transition skipped',error)}
+      }
       wake();
-      if(t<1)frame=requestAnimationFrame(draw);
+      if(target>0?t<1:t>0)frame=requestAnimationFrame(draw);
       else land();
     }
     frame=requestAnimationFrame(draw);
@@ -111,6 +131,7 @@ function setupSceneStops(){
     const tail=releaseAt && gap<quiet && !renewed &&
       now-releaseAt<(atWork()&&Math.abs(delta)>=15?600:1000);
     previousWheel=now;lastDelta=delta;
+    if(steer)steer(delta);
     if(paused()||tail){
       if(e.cancelable)e.preventDefault();
       return;
@@ -142,6 +163,11 @@ function setupSceneStops(){
   addEventListener('touchmove',e=>{
     if(!touch||!allowed()||e.touches.length!==1||!e.cancelable)return;
     const p=e.touches[0],dy=touch.y-p.clientY,dx=touch.x-p.clientX;
+    if(steer&&Math.abs(dx)<=1.5*Math.abs(dy)){
+      e.preventDefault();
+      if(Math.abs(dy)>=40){steer(dy);touch.y=p.clientY;touch.x=p.clientX;touch.blocked=true}
+      return;
+    }
     if(!touch.axis){
       // Wait for the same direction threshold as the project drag handler.
       if(touch.reel&&Math.max(Math.abs(dx),Math.abs(dy))<6)return;
@@ -172,8 +198,10 @@ function setupSceneStops(){
     if(['Tab','Home','End','Escape'].includes(e.key)){reset();return}
     if(!['ArrowUp','ArrowDown','PageUp','PageDown',' '].includes(e.key)||e.target.closest('select,input,textarea,[contenteditable]')||
       (e.key===' '&&e.target.closest('summary,button,a')))return;
+    const dir=e.key.endsWith('Up')||e.key===' '&&e.shiftKey?-1:1;
+    if(steer&&!e.repeat)steer(dir*100);
     if(paused()||e.repeat){e.preventDefault();return}
-    const next=step(e.key.endsWith('Up')||e.key===' '&&e.shiftKey?-1:1,!!e.target.closest('#certificates'));
+    const next=step(dir,!!e.target.closest('#certificates'));
     if(!next)return;
     if(next.native){nativeLimit=next;return}
     e.preventDefault();advance(next);

@@ -111,7 +111,17 @@ function createGallery(){
     if(host===screen)start();
     else pending=setTimeout(start,touch.matches?260:90);
   }
+  let inTransit=false;
+  function hold(value){
+    inTransit=value;
+    if(value&&live?.host===screen)live.video?.pause();
+    if(!value){
+      if(live?.host===screen)live.video?.play().catch(()=>{});
+      queueReview();
+    }
+  }
   function review(){
+    if(inTransit){reviewFrame=0;return}
     reviewFrame=0;
     if(still||document.hidden||detail.open||document.body.classList.contains('menu-open'))return stopPreview();
     if(touch.matches&&navigator.connection?.saveData)return stopPreview();
@@ -460,5 +470,5 @@ function createGallery(){
       return k?tex?.soft:tex?.flat;
     })};
   }
-  return {refresh,current,select,enter,stopPreview,frames};
+  return {refresh,current,select,enter,stopPreview,frames,hold};
 }

@@ -39,7 +39,14 @@ function assemblySkills(section,canvas){
    x=(e.clientX-box.left)/W-.5;y=(e.clientY-box.top)/H-.5;
  };
  canvas.onpointerleave=()=>x=y=0;
-let clouds;
+let clouds,preparing=false,locked=false;
+function prepare(){
+ if(clouds||preparing||still)return;
+ preparing=true;
+ const warm=()=>{if(!clouds&&canvas.isConnected)generate()};
+ if(window.requestIdleCallback)requestIdleCallback(warm,{timeout:950});
+ else setTimeout(warm,120);
+}
 function generate(){
  clouds=[[],[],[]];
  let r=321,rand=()=>((r=Math.imul(r,1664525)+1013904223>>>0)/4294967296);
@@ -81,7 +88,7 @@ function draw(sample){
  }
  function loop(now){
    frame=0;
-   if(!visible||still||document.hidden)return;
+   if(locked||!visible||still||document.hidden)return;
    if(now-prev>=32){
      t+=Math.min(.05,(now-prev)/1000);prev=now;
      px+=(x-px)*.1;py+=(y-py)*.1;turn+=(Math.max(0,selected)*.125-turn)*.14;
@@ -90,6 +97,8 @@ function draw(sample){
    frame=requestAnimationFrame(loop);
  }
  return {
+   prepare,
+   hold(value){locked=value;if(!locked&&visible&&!still&&!frame)frame=requestAnimationFrame(loop)},
    sample(width){
      const points=[];
      start=t-1; // Arrive assembled instead of playing a second expansion.
@@ -110,7 +119,7 @@ function draw(sample){
      }
      if(still){if(!staticDrawn)draw();staticDrawn=true;return}
      staticDrawn=false;
-     if(!frame)frame=requestAnimationFrame(loop);
+     if(!locked&&!frame)frame=requestAnimationFrame(loop);
    }
  };
 }
@@ -263,6 +272,7 @@ function buildChapters(){
     dispose(){disposed=true;observer.disconnect();cancelAnimationFrame(raf);wire.dispose()},
     measure(view){
       const box=canvas.getBoundingClientRect();
+      if(box.top<view*2.4&&box.bottom>0)wire.prepare();
       wire.show(box.bottom>0&&box.top<view,box.width);
       const rect=certs.getBoundingClientRect();
       if(!ready&&rect.top<view*2){

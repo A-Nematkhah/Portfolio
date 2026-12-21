@@ -5,9 +5,9 @@
 }
 :is(#projects,#certificates):before,:is(#projects,#certificates):after{
   content:"";position:absolute;pointer-events:none;z-index:-1;inset:-10% -14%;
-  background:radial-gradient(ellipse 81% 36% at 47% 23%,transparent 57%,#a8adb611 73%,#9fa3aa25 78%,transparent 86%),
-             radial-gradient(ellipse 86% 42% at 43% 89%,transparent 52%,#e1e6ec22 70%,#979da50c 78%,transparent 89%);
-  transform:translateY(var(--drift,0%)) rotate(-16deg);will-change:transform;filter:blur(2vw);
+  background:radial-gradient(ellipse 81% 36% at 47% 23%,transparent 48%,#a8adb608 63%,#9fa3aa15 76%,#9fa3aa08 86%,transparent 97%),
+             radial-gradient(ellipse 86% 42% at 43% 89%,transparent 43%,#e1e6ec08 57%,#e1e6ec17 70%,#979da50a 81%,transparent 96%);
+  transform:translateY(var(--drift,0%)) rotate(-16deg);will-change:transform;
 }
 :is(#projects,#certificates):after{inset:2% -20%;transform:rotate(19deg) translateY(var(--drift,0%));opacity:.58}
 .reel{contain:paint;position:absolute;inset:calc(var(--header) + var(--toolbar)) 0 var(--line);touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}

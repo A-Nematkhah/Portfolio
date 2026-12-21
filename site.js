@@ -425,7 +425,15 @@ function path(pts,col,width=1,fill){
  for(const {year,j,x} of parcels){
    const f=Math.min(1,(period/2-Math.abs(x))/62),a=118*f,b=99*f,z=85*f;
    const active=j===idx;
-   c.save();c.globalAlpha*=active?1-cap((scan-.62)/.38):1;
+   c.save();
+   if(active&&scan>.46){
+     // Slice the moving parcel at the scanner plane, from its leading edge.
+     const cut=cap((scan-.46)/.54);
+     const left=x-a/2+cut*a;
+     c.beginPath();
+     for(const corner of [P(left,-b/2,z+8),P(x+a,-b/2,z+8),P(x+a,b/2,5),P(left,b/2,5),P(left,b/2,z+8)])c.lineTo(...corner);
+     c.clip();c.globalAlpha*=1-cut*cut;
+   }
    box(x-a/2,-b/2,7,a,b,z,active?hot:dark,active?'#ff9674':'#ccd0d2');
    for(const k of [-.42,.42])path([P(x+a*k,b/2,7),P(x+a*k,b/2,z+7),P(x+a*k,-b/2,z+7)],active?'#ffa486':'#919395',1.4);
    // Project the text in the local coordinates of the long front face.
@@ -568,6 +576,9 @@ function draw(next,progress){
 }
 function update(now){
   frame=null;
+  // Both sections are fully covered here. Skip offscreen layout, video
+  // checks and the closing field until the handoff actually needs them.
+  if(document.querySelector('#scene-change.travelling'))return;
   if(dirty){measure();dirty=false}
   if(document.hidden||detail.open||$('#index-grid').open||document.body.classList.contains('menu-open'))return;
   // Apply a time-based filter so text and particles move together.

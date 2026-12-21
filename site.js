@@ -619,10 +619,10 @@ else{
 }
 
 // Scatter the opening's pale points across the empty space between scenes.
-// Staggered rows keep both the first 24 and the full set evenly distributed.
+// Staggered rows keep both the first 36 and the full set evenly distributed.
 {
   const dust=$('#dust');
-  for(let i=0;i<60;i++){
+  for(let i=0;i<90;i++){
     const point=document.createElement('i');
     const period=13+Math.random()*14;
     const x=(i%4+Math.random())*25;

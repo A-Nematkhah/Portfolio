@@ -436,8 +436,19 @@ function line(distance){
      const [u,v]=P(x,b/2,7+z*.55);
      c.save();c.transform(.85*f,.39*f,0,f,u,v);
      c.textAlign='center';c.textBaseline='middle';c.direction=fa?'rtl':'ltr';
-     c.fillStyle='#fff';c.font='bold 36px Fa,Inter,sans-serif';
-     c.fillText(year,0,0,94);
+     // Recessed lettering: lit lower lip, shaded upper edge and a cut face.
+     c.font='bold 31px Fa,Inter,sans-serif';
+     const mark=(color,dy)=>{
+       c.fillStyle=color;
+       c.fillText(year,0,dy,84);
+     };
+     mark(active?'#ff9b67':'#ccced0',1.25);
+     mark(active?'#5c1607':'#030405',-.85);
+     const cut=c.createLinearGradient(0,-12,0,12);
+     cut.addColorStop(0,active?'#421308':'#65686c');
+     cut.addColorStop(.52,active?'#641f0d':'#acafb1');
+     cut.addColorStop(1,active?'#7f2911':'#929698');
+     mark(cut,0);
      c.restore();
    }
  }

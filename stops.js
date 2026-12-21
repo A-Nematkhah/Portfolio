@@ -38,6 +38,9 @@ function setupSceneStops(){
       if(career.canStep(dir))return {job:dir};
       return {end:dir>0?sections[sections.indexOf(career.el)+1].offsetTop:sections[1].offsetTop};
     }
+    // A vertical gesture advances one document before leaving the section.
+    const reelTop=chapters.certs.offsetTop;
+    if(Math.abs(scrollY-reelTop)<42&&chapters.canStep(dir))return {certificate:dir};
     const points=stops();
     const y=points.find(p=>Math.abs(p-scrollY)<Math.min(42,innerHeight*.05))??scrollY;
     const i=points.findIndex(p=>p>y+2);
@@ -60,6 +63,11 @@ function setupSceneStops(){
     return {end};
   }
   function advance(next){
+    if(next.certificate){
+      chapters.certStep(next.certificate);
+      land();
+      return;
+    }
     if(!next.job)return glide(next.end);
     career.step(next.job);
     const y=career.el.offsetTop;

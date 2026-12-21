@@ -106,71 +106,93 @@ function draw(){
  };
 }
 
+let certIndex=0;
 function buildChapters(){
   const skills=$('#skills'),certs=$('#certificates');
   const canvas=skills.querySelector('canvas');
   const wire=assemblySkills(skills,canvas);
-  const cards=$$('.cert'),folio=document.createElement('button');
-  folio.type='button';
-  folio.className='folio';
-  folio.innerHTML=credentials.map(c=>'<img alt="" loading="lazy" decoding="async" draggable="false" src="'+c.img+'">').join('')+'<i aria-hidden="true"></i>';
-  certs.querySelector('.block-title').append(folio);
-  const sheets=Array.from(folio.querySelectorAll('img'));
-  let current=-1,swipe=null,dragged=false;
-  function chooseCard(i){
-    if(i===current)return;
-    current=i;
-    cards.forEach((row,k)=>row.classList.toggle('traced',k===i));
-    sheets.forEach((img,k)=>{
-      const level=(k-i+cards.length)%cards.length;
-      const shift=level%2?-(level+1)/2:level/2;
-      img.classList.toggle("front",level===0);
-      img.style.setProperty('--shift',shift);
-      img.style.setProperty('--level',level);
-      img.style.zIndex=String(cards.length-level);
+  const count=credentials.length, num=n=>n.toLocaleString(root.lang,{minimumIntegerDigits:2});
+  const info=j=>d.certificates.items[credentials[j].key];
+  certs.innerHTML=`
+    <div class="work-top">
+      <h2>${words.certificates}</h2><span class="cert-count mono" dir="ltr"></span>
+      <a class="verify" target="_blank" rel="noopener">${tr('Verify certificate','اعتبارسنجی مدرک')} <span>↗</span></a>
+    </div>
+    <div class="cert-reel">
+      <svg aria-hidden="true" width="0" height="0"><defs><clipPath id="paper-edge" clipPathUnits="objectBoundingBox">
+        <path d="M.012 0 H.988 Q1 0 1 .018 Q.946 .5 1 .982 Q1 1 .988 1 H.012 Q0 1 0 .982 Q.054 .5 0 .018 Q0 0 .012 0"/>
+      </clipPath></defs></svg>
+      <div class="cert-film">${credentials.map(ref=>'<div class="cert-page"><img loading="lazy" draggable="false" decoding="async" alt="" src="'+ref.img+'"></div>').join('')}</div>
+      <button class="cert-above" aria-label="${words.next}"></button>
+      <button class="cert-focus" aria-haspopup="dialog"></button>
+      <button class="cert-below" aria-label="${words.prev}"></button>
+    </div>
+    <div class="work-line">
+      <div class="work-intro" aria-live="polite" aria-atomic="true">
+        <div class="project-meta mono"><span></span></div>
+        <button class="cert-title" aria-haspopup="dialog"></button>
+      </div>
+      <button class="work-open" aria-haspopup="dialog">${tr('View certificate','نمایش مدرک')}${plus}</button>
+      <div class="reel-nav">
+        <button class="cert-prev">${words.prev}</button><div class="track"><i></i></div>
+        <button class="cert-next">${words.next}</button>
+      </div>
+    </div>`;
+  const find=sel=>certs.querySelector(sel),film=find('.cert-film'),reel=find('.cert-reel');
+  const pages=Array.from(film.children),focus=find('.cert-focus');
+  const wrap=n=>(n%count+count)%count;
+  function certSelect(j){
+    certIndex=wrap(j);
+    const item=info(certIndex);
+    pages.forEach((page,k)=>{
+      const delta=wrap(certIndex-k+2)-2;
+      const distance=Math.abs(delta);
+      page.style.setProperty('--offset',delta);
+      page.style.zIndex=3-distance;
+      page.classList.toggle('center',!distance);
+      page.classList.toggle('away',distance>1);
     });
-    folio.setAttribute('aria-label',words.expand+' — '+cards[i].querySelector('strong').textContent);
+    find('.cert-count').textContent=num(certIndex+1)+' / '+num(count);
+    find('.project-meta span').textContent=item.issuer+' · '+item.issued;
+    find('.cert-title').textContent=item.title;
+    find('.verify').href=credentials[certIndex].url;
+    focus.setAttribute('aria-label',words.expand+' — '+item.title);
+    find('.track i').style.width=(certIndex+1)*100/count+'%';
   }
-  function bind(items,select){
-    items.forEach((item,i)=>{
-      item.addEventListener('pointerenter',ev=>{if(ev.pointerType==='mouse')select(i)});
-      item.addEventListener('focus',()=>select(i));
-      item.addEventListener('click',()=>select(i));
-    });
-    select(0);
-  }
-
-  bind(cards,chooseCard);
-  folio.addEventListener('pointerdown',e=>{
-    dragged=false;
-    swipe=e.clientX;
-    folio.setPointerCapture(e.pointerId);
-  });
-  folio.addEventListener('pointercancel',()=>swipe=null);
-  folio.addEventListener('pointerup',e=>{
-    if(swipe===null)return;
-    const dx=e.clientX-swipe;
-    swipe=null;
-    if(Math.abs(dx)>30){
-      dragged=true;
-      chooseCard((current+cards.length+(fa?1:-1)*Math.sign(dx))%cards.length);
-    }
-  });
-  folio.onclick=e=>{if(!dragged||!e.detail)openSheet(current,true)};
-  folio.onkeydown=e=>{
-    if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
-    e.preventDefault();
-    chooseCard((current+cards.length+((e.key==='ArrowRight')!==fa?1:-1))%cards.length);
+  const certStep=dir=>certSelect(certIndex+dir);
+  find('.cert-next').onclick=find('.cert-above').onclick=()=>certStep(1);
+  find('.cert-prev').onclick=find('.cert-below').onclick=()=>certStep(-1);
+  focus.onclick=find('.cert-title').onclick=find('.work-open').onclick=()=>openSheet(certIndex,true);
+  // Mouse drag follows the film. Touch scrolling is owned by the scene stops.
+  let drag=null,suppress=false;
+  reel.onpointerdown=e=>{
+    suppress=false;
+    if(e.button!==0||e.pointerType!=='mouse')return;
+    drag=e.clientY;
   };
+  reel.onpointermove=e=>{
+    if(drag===null||!(e.buttons&1))return;
+    if(Math.abs(e.clientY-drag)>6&&!suppress){suppress=true;reel.setPointerCapture(e.pointerId)}
+    if(suppress&&!still)film.style.translate='0 '+Math.max(-65,Math.min(65,(e.clientY-drag)*.42))+'px';
+  };
+  reel.onpointerup=e=>{
+    if(drag!==null&&Math.abs(e.clientY-drag)>38)certStep(Math.sign(e.clientY-drag));
+    drag=null;film.style.translate='';
+  };
+  reel.onpointercancel=()=>{drag=null;film.style.translate=''};
+  reel.addEventListener('click',e=>{if(suppress&&e.detail)e.stopPropagation();suppress=false},true);
+  certSelect(certIndex);
   return {
+    certs,certSelect,certStep,canStep:dir=>certIndex+dir>=0&&certIndex+dir<count,
     dispose:wire.dispose,
     measure(view){
       const box=canvas.getBoundingClientRect();
       wire.show(box.bottom>0&&box.top<view,box.width);
-      const rect=folio.getBoundingClientRect();
-      const p=still?1:cap((view-rect.top)/(.54*view));
-      folio.style.setProperty('--spread',p.toFixed(3));
-      folio.classList.toggle('unfolded',p>.46);
+      const rect=certs.getBoundingClientRect();
+      if(rect.bottom<0||rect.top>view)return;
+      const p=still?0:Math.max(-1,Math.min(1,rect.top/view));
+      film.style.transform='scale('+(1-.19*Math.abs(p))+')';
+      certs.style.setProperty('--drift',p*24+'%');
     }
   };
 }

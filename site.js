@@ -73,11 +73,6 @@ function render(){
   $('#skills').innerHTML=title('skills')+
     '<div class="assembly"><canvas aria-hidden="true"></canvas><span class="skill-tag"></span></div>'+
     '<div class="skill-list"></div><div class="domains" role="group" aria-label="'+words.skills+'"></div>';
-  $('#certificates').innerHTML=title('certificates')+'<div>'+credentials.map((v,i)=>{
-    const c=d.certificates.items[v.key];
-    return '<button class="cert" data-cert="'+i+'"><span><strong>'+c.title+'</strong><small>'+c.issuer+' · '+c.issued+'</small></span>'+plus+'</button>'
-  }).join('')+'</div>';
-  $$('.cert').forEach(el=>el.onclick=()=>openSheet(+el.dataset.cert,true));
   chapters?.dispose();
   chapters=buildChapters();
   $('#credit').textContent='© '+new Date().getFullYear().toLocaleString(lang,{useGrouping:false})+' '+d.hero.firstName+' '+d.hero.lastName;
@@ -130,7 +125,7 @@ function openSheet(i,cert,source=list){
     '<p>'+t.desc+'</p>'+(ref.slug==='legbelt'?'<ul>'+d.features.map(f=>'<li>'+f+'</li>').join('')+'</ul>':'')+'<div class="tech"><h3 class="mono">'+tr('Tools & methods','ابزارها و روش‌ها')+'</h3><p>'+t.tool+'</p></div>'+postLink;
   const total=cert?credentials.length:source.length;
   detail.classList.toggle('case',!cert);
-  if(!cert)gallery.select(i);
+  if(!cert)gallery.select(i);else chapters.certSelect(i);
   const num=n=>n.toLocaleString(root.lang,{minimumIntegerDigits:2});
   const images=paths.filter(path=>!path.endsWith('.mp4')).length;
   const navButtons=total>1?'<div class="dialog-nav"><button>'+tr(cert?'Previous certificate':'Previous project',cert?'گواهینامهٔ قبلی':'پروژهٔ قبلی')+'</button>'+
@@ -608,7 +603,7 @@ document.addEventListener('toggle',wake,true);
 
 render();
 setupSceneStops();
-if(["#experience","#skills"].includes(location.hash))$(location.hash).scrollIntoView({behavior:"instant",block:"start"});
+if(["#experience","#skills","#certificates"].includes(location.hash))$(location.hash).scrollIntoView({behavior:"instant",block:"start"});
 // Keep the first view light. Prepare the arm in idle time or when scrolling begins.
 let armRequested=false;
 function requestArm(){

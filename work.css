@@ -3,13 +3,13 @@
   height:100vh;height:100svh;min-height:340px;scroll-margin-top:calc(-1 * var(--header));
   --line:clamp(124px,17svh,210px);--toolbar:clamp(58px,9svh,115px);
 }
-#projects:before,#projects:after{
+:is(#projects,#certificates):before,:is(#projects,#certificates):after{
   content:"";position:absolute;pointer-events:none;z-index:-1;inset:-10% -14%;
   background:radial-gradient(ellipse 81% 36% at 47% 23%,transparent 57%,#a8adb611 73%,#9fa3aa25 78%,transparent 86%),
              radial-gradient(ellipse 86% 42% at 43% 89%,transparent 52%,#e1e6ec22 70%,#979da50c 78%,transparent 89%);
   transform:translateY(var(--drift,0%)) rotate(-16deg);will-change:transform;filter:blur(2vw);
 }
-#projects:after{inset:2% -20%;transform:rotate(19deg) translateY(var(--drift,0%));opacity:.58}
+:is(#projects,#certificates):after{inset:2% -20%;transform:rotate(19deg) translateY(var(--drift,0%));opacity:.58}
 .reel{contain:paint;position:absolute;inset:calc(var(--header) + var(--toolbar)) 0 var(--line);touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
 .reel canvas{will-change:transform;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .reel button{position:absolute;top:50%;transform:translateY(-50%);height:calc(var(--frame) * 1.08);width:calc((100% - var(--span))/2);touch-action:pan-y pinch-zoom}
@@ -188,4 +188,54 @@ html[dir=rtl] #work-title{line-height:1.5}
 @media(max-width:760px),(max-aspect-ratio:1/1){
   #detail.case:not(.zoomed) .media:has(.chapters) .screen{height:min(54vw,44svh)}
   #detail.case .bar.chapters .movie{font-size:clamp(.75rem,3.55vw,.92rem);gap:5px}
+}
+
+/* Vertical counterpart of the project reel. */
+:root main>#certificates.block.certificates{
+  display:block;isolation:isolate;overflow:hidden;padding:0;height:100svh;min-height:340px;
+  --toolbar:clamp(58px,8svh,105px);--line:clamp(146px,19svh,240px);
+  scroll-margin-top:calc(-1 * var(--header))
+}
+.cert-count{color:#c7c9cc;white-space:nowrap}
+.verify{margin-inline-start:auto;font-size:.95rem;display:flex;gap:10px;align-items:center;min-height:44px}
+.verify span,.verify:hover{color:var(--signal)}
+.cert-reel{position:absolute;inset:calc(var(--header) + var(--toolbar)) 0 var(--line);overflow:hidden;contain:paint;container-type:size;user-select:none;touch-action:pan-y pinch-zoom;mask-image:linear-gradient(transparent,#000 8% 92%,transparent)}
+.cert-film{position:absolute;inset:0;perspective:1450px;pointer-events:none}
+.cert-page,.cert-focus{
+  position:absolute;top:50%;left:50%;width:min(90vw,96cqh);aspect-ratio:1.5;
+  transform:translate(-50%,-50%)
+}
+.cert-page{
+  background:#fff;clip-path:url(#paper-edge);display:grid;place-items:center;
+  transform:translate(-50%,calc(-50% + var(--offset)*104%)) rotateX(calc(var(--offset)*-14deg));
+  filter:brightness(.61) blur(1.6px) grayscale(.6);
+  transition:transform .56s cubic-bezier(.21,.78,.24,1),filter .5s ease,opacity .4s;
+}
+.cert-page img{position:absolute;width:94.4%;height:100%;object-fit:contain}
+.cert-page.center{filter:none}
+.cert-page.away{opacity:0;transition:none}
+.cert-reel button{touch-action:pan-y pinch-zoom}
+.cert-focus{cursor:zoom-in}
+.cert-above,.cert-below{position:absolute;left:0;width:100%;height:calc(50% - min(30vw,32cqh))}
+.cert-above{top:0;cursor:n-resize}.cert-below{bottom:0;cursor:s-resize}
+.cert-title{font-size:clamp(1.28rem,min(2.12vw,3.35svh),2.85rem);letter-spacing:-.04em;line-height:1.14;text-wrap:balance}
+[dir=rtl] .cert-title{line-height:1.48}
+#certificates .work-line{gap:3vw}
+#certificates .work-open .symbol{transform:none}
+@media(max-width:760px),(max-aspect-ratio:1/1){
+  :root main>#certificates.block.certificates{--toolbar:60px;--line:clamp(186px,25svh,255px)}
+  .cert-title{font-size:clamp(1.04rem,min(5vw,2.6svh),1.65rem)}
+  #certificates .project-meta,.verify,.cert-count{font-size:.78rem}
+  #certificates .work-line{gap:0 4vw;padding-bottom:1.5svh}
+  .cert-reel{inset-inline:0;max-height:115vw;margin:auto}
+  #certificates .work-top{gap:10px}
+  .verify{gap:5px}
+}
+@media(max-width:440px){.cert-count{font-size:.68rem}.verify{font-size:.72rem}#certificates .work-top h2{font-size:1.25rem}}
+@media(max-width:360px){.cert-count{display:none}}
+@media(max-height:550px) and (orientation:landscape){
+  :root main>#certificates.block.certificates{--toolbar:40px;--line:95px}
+  .cert-title{font-size:1rem}
+  #certificates .project-meta{font-size:.73rem;margin-bottom:3px}
+  #certificates .work-line{padding:0;gap:2vw}
 }

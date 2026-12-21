@@ -386,11 +386,13 @@ function productionLine(){
  };
  select(idx);
  document.fonts.ready.then(()=>{if(canvas.isConnected){invalid=true;wake()}});
+// Draw the same conveyor into the transition layer, in its own coordinates.
+function conveyor(c,w,h,distance,scan=0,ink=1){
 function stroke(col,width=1){c.strokeStyle=col;c.lineWidth=width;c.stroke()}
 function path(pts,col,width=1,fill){
  c.beginPath();pts.forEach(([x,y])=>c.lineTo(x,y));if(fill){c.closePath();c.fillStyle=fill;c.fill()}stroke(col,width)
 }
-function line(distance){
+
  const scale=Math.min(w/720,h/560);c.scale(scale,scale);
  const P=(x,y,z)=>[x*.85-y*.83,(x+y)*.39-z+30];
  function box(x,y,z,a,b,f,colors,edge='#929697'){
@@ -416,12 +418,14 @@ function line(distance){
  // The scanner sits between two resting positions, clear of the dates.
  const gate=-110;
  box(gate-11,-95,0,22,16,148,steel);box(gate-16,-104,0,7,18,144,dark);
+ distance-=184*scan;
  const parcels=jobs.map((job,j)=>({
    year:job.year,j,x:((distance-j*pitch+period*1.5+pitch/2)%period)-period/2
  })).sort((a,b)=>a.x-b.x);
  for(const {year,j,x} of parcels){
    const f=Math.min(1,(period/2-Math.abs(x))/62),a=118*f,b=99*f,z=85*f;
    const active=j===idx;
+   c.save();c.globalAlpha*=active?1-cap((scan-.62)/.38):1;
    box(x-a/2,-b/2,7,a,b,z,active?hot:dark,active?'#ff9674':'#ccd0d2');
    for(const k of [-.42,.42])path([P(x+a*k,b/2,7),P(x+a*k,b/2,z+7),P(x+a*k,-b/2,z+7)],active?'#ffa486':'#919395',1.4);
    // Project the text in the local coordinates of the long front face.
@@ -430,6 +434,7 @@ function line(distance){
      c.save();c.transform(.85*f,.39*f,0,f,u,v);
      c.textAlign='center';c.textBaseline='middle';c.direction=fa?'rtl':'ltr';
      // Recessed lettering: lit lower lip, shaded upper edge and a cut face.
+     c.globalAlpha*=ink;
      c.font='bold 31px Fa,Inter,sans-serif';
      const mark=(color,dy)=>{
        c.fillStyle=color;
@@ -444,6 +449,7 @@ function line(distance){
      mark(cut,0);
      c.restore();
    }
+   c.restore();
  }
  path([P(gate,-75,140),P(gate,75,140),P(gate,75,8),P(gate,-75,8)],'#ff592f88',1,'#ff592f20');
  box(gate-11,79,0,22,17,148,steel);box(gate-15,-96,136,30,193,18,steel);box(gate-12,-93,154,24,187,3,dark);
@@ -468,13 +474,13 @@ function line(distance){
    if(!invalid&&position===idx)return false;
    position=travel(now);invalid=false;
    c.clearRect(0,0,w,h);c.save();c.translate(w/2,h/2);
-   c.save();line(position*pitch);c.restore();
+   c.save();conveyor(c,w,h,position*pitch);c.restore();
    const grad=c.createRadialGradient(0,0,0,0,0,w*.56);
    grad.addColorStop(0,'white');grad.addColorStop(.68,'white');grad.addColorStop(1,'transparent');
    c.globalCompositeOperation='destination-in';c.fillStyle=grad;c.fillRect(-w,-h,w*2,h*2);
    c.restore();return position!==idx;
  }
- return {el,select,measure,paint,canStep:dir=>idx+dir>=0&&idx+dir<jobs.length,step:dir=>select(idx+dir)};
+ return {el,select,measure,paint,render:(ctx,W,H,scan,ink)=>conveyor(ctx,W,H,idx*pitch,scan,ink),canStep:dir=>idx+dir>=0&&idx+dir<jobs.length,step:dir=>select(idx+dir)};
 }
 const cap=x=>Math.min(1,Math.max(0,x));
 let frame,scene,lastDraw=0,elapsed=0,dirty=true;

@@ -453,5 +453,12 @@ function createGallery(){
     section.style.setProperty('--drift',progress*24+'%');
   }
   new ResizeObserver(layout).observe(reel);
-  return {refresh,current,select,enter,stopPreview};
+  function frames(){
+    const mid=Math.round(position);
+    return {card,base,step,images:[-1,0,1].map(k=>{
+      const tex=textures.get(list[wrap(mid+k*direction())]);
+      return k?tex?.soft:tex?.flat;
+    })};
+  }
+  return {refresh,current,select,enter,stopPreview,frames};
 }

@@ -59,7 +59,7 @@ function generate(){
  for(let m of [-1,1])rod([.59+m*.08,-.1,0],[.59+m*.12,.12,0],.036,900,true)
 }
 function line(color,w=.8){c.strokeStyle=color;c.lineWidth=w;c.stroke()}
-function draw(){
+function draw(sample){
  c.clearRect(0,0,W,H);c.save();
 
  let X=W/2,Y=H/2,S=W*.442,a=.46+.19*sin(t*.52)+px*.8,b=.3+py*.6,g=group===1?0:t*.095+turn;
@@ -73,7 +73,9 @@ function draw(){
  for(let j=0;j<cloud.length;j+=m){
  let [u,v,w,o]=cloud[j],U=u*cg-v*sg,V=u*sg+v*cg,Z=w*ca-U*sa,scale=S*(1+spread*(j%31)/23),s=small?.92:Math.max(1,S*.005);
  c.fillStyle=o?'#ff592f':Z>.29?'#ffffffdb':Z>.06?'#ebeae8aa':Z>-.2?'#cbcfd277':'#94979749';
- c.fillRect((U*ca+w*sa)*scale,(V*cb-Z*sb)*scale,s,s)}
+ const dx=(U*ca+w*sa)*scale,dy=(V*cb-Z*sb)*scale;
+ if(sample&&(j/m)%5===0)sample.push([dx,dy,o]);
+ c.fillRect(dx,dy,s,s)}
 
  c.restore();
  }
@@ -88,6 +90,13 @@ function draw(){
    frame=requestAnimationFrame(loop);
  }
  return {
+   sample(width){
+     const points=[];
+     start=t-1; // Arrive assembled instead of playing a second expansion.
+     this.show(true,width);
+     draw(points);
+     return points;
+   },
    dispose(){visible=false;cancelAnimationFrame(frame)},
    show(active,width){
      visible=active&&width>0&&!!c;
@@ -250,7 +259,7 @@ function buildChapters(){
   reel.addEventListener('click',e=>{if(suppress&&e.detail)e.stopPropagation();suppress=false},true);
   certSelect(certIndex);
   return {
-    certs,certSelect,certStep,canStep:dir=>certIndex+dir>=0&&certIndex+dir<count,
+    wire,certs,certSelect,certStep,canStep:dir=>certIndex+dir>=0&&certIndex+dir<count,
     dispose(){disposed=true;observer.disconnect();cancelAnimationFrame(raf);wire.dispose()},
     measure(view){
       const box=canvas.getBoundingClientRect();

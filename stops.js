@@ -4,19 +4,21 @@
 // continuously until its last line, even on short screens.
 function setupSceneStops(){
   const pause=620, quiet=125;
+  let bridge=null;
+  function cleanup(){bridge?.dispose();bridge=null}
   let frame=0, releaseAt=0, previousWheel=-Infinity, lastDelta=0, amount=0, touch=null, nativeLimit=null;
   const allowed=()=>!still&&!document.hidden&&!document.querySelector('dialog[open]')&&!document.body.classList.contains('menu-open');
   const atWork=()=>Math.abs(scrollY-sections[1].offsetTop)<innerHeight*.35;
   const threshold=()=>atWork()?Math.min(68,Math.max(44,opening.offsetHeight*.08)):Math.min(96,Math.max(56,opening.offsetHeight*.12));
   const paused=()=>frame||performance.now()<releaseAt;
   function reset(){
-    cancelAnimationFrame(frame);
+    cleanup();cancelAnimationFrame(frame);
     frame=releaseAt=amount=0;
     previousWheel=-Infinity;lastDelta=0;
     touch=nativeLimit=null;
   }
   function land(){
-    frame=amount=0;
+    cleanup();frame=amount=0;
     releaseAt=performance.now()+pause;
     nativeLimit=null;
   }
@@ -75,14 +77,22 @@ function setupSceneStops(){
     land();
   }
   function glide(end){
-    const y=scrollY,startTime=performance.now();
-    const duration=Math.min(y,end)<3*opening.offsetHeight?990:720;
+    const y=scrollY;
+    if(typeof sceneTransition==='function'){
+      try{bridge=sceneTransition(y,end)}catch(error){console.warn('Scene unavailable',error)}
+    }
+    const startTime=performance.now();
+    const duration=bridge?.duration??(Math.min(y,end)<3*opening.offsetHeight?990:720);
     amount=0;nativeLimit=null;
     let expected=y;
     function draw(now){
       if(!allowed()||Math.abs(scrollY-expected)>2)return reset();
       const t=cap((now-startTime)/duration);
-      expected=y+(end-y)*t*t*t*(10+t*(6*t-15));
+      if(bridge){
+        try{bridge.paint(t)}catch(error){cleanup();console.warn('Scene transition skipped',error)}
+      }
+      const u=bridge?cap((t-.2)/.6):t;
+      expected=y+(end-y)*u*u*u*(10+u*(6*u-15));
       scrollTo({top:expected,behavior:'instant'});
       wake();
       if(t<1)frame=requestAnimationFrame(draw);

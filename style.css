@@ -585,7 +585,7 @@ html[dir=rtl] .vertical .bio .intro{font-size:min(4.85vw,2.55svh);line-height:1.
   47%{transform:translate(var(--sway),-12px);opacity:.56}
   100%{transform:translate(32px,-68px);opacity:.32}
 }
-@media(max-width:760px){#dust i:nth-child(n+21){display:none}}
+@media(max-width:760px){#dust i:nth-child(n+25){display:none}}
 .still #dust i{opacity:.36}
 .menu-open #dust i,body:has(dialog[open]) #dust i{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){#dust i{animation:none;opacity:.36}}

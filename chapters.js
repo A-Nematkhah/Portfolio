@@ -1,6 +1,7 @@
 'use strict';
 
-let skillDomain=0, skillIndex=0;
+// Geometry is independent of locale and can survive a chapter rebuild.
+let skillDomain=0, skillIndex=0, clouds;
 function assemblySkills(section,canvas){
  const cv=canvas,c=cv.getContext('2d'),tau=Math.PI*2,{sin,cos}=Math;
  const groups=section.querySelector('.domains'),rows=section.querySelector('.skill-list');
@@ -39,7 +40,7 @@ function assemblySkills(section,canvas){
    x=(e.clientX-box.left)/W-.5;y=(e.clientY-box.top)/H-.5;
  };
  canvas.onpointerleave=()=>x=y=0;
-let clouds,preparing=false,locked=false;
+let preparing=false,locked=false;
 function prepare(){
  if(clouds||preparing||still)return;
  preparing=true;
@@ -89,7 +90,7 @@ function draw(sample){
  function loop(now){
    frame=0;
    if(locked||!visible||still||document.hidden)return;
-   if(now-prev>=32){
+   if(now-prev>=16){
      t+=Math.min(.05,(now-prev)/1000);prev=now;
      px+=(x-px)*.1;py+=(y-py)*.1;turn+=(Math.max(0,selected)*.125-turn)*.14;
      draw();
@@ -257,7 +258,7 @@ function buildChapters(){
   reel.onpointermove=e=>{
     if(drag===null||!(e.buttons&1))return;
     if(Math.abs(e.clientY-drag)>6&&!suppress){suppress=true;reel.setPointerCapture(e.pointerId)}
-    if(suppress&&!still){cancelAnimationFrame(raf);position=to+Math.max(-.34,Math.min(.34,(e.clientY-drag)/focus.clientHeight));drawRoll()}
+    if(suppress&&!still){cancelAnimationFrame(raf);raf=0;position=to+Math.max(-.34,Math.min(.34,(e.clientY-drag)/focus.clientHeight));drawRoll()}
   };
   reel.onpointerup=e=>{
     if(drag!==null&&Math.abs(e.clientY-drag)>38)certStep(Math.sign(e.clientY-drag));
@@ -273,13 +274,16 @@ function buildChapters(){
     measure(view){
       const box=canvas.getBoundingClientRect();
       if(box.top<view*2.4&&box.bottom>0)wire.prepare();
-      wire.show(box.bottom>0&&box.top<view,box.width);
+      wire.show(box.bottom>0&&box.top<view&&!detail.open&&!$('#index-grid').open&&!document.body.classList.contains('menu-open'),box.width);
       const rect=certs.getBoundingClientRect();
       if(!ready&&rect.top<view*2){
         ready=true;
         images.forEach((image,i)=>{
           image.decoding='async';
-          image.onload=drawRoll;
+          image.fetchPriority=i===certIndex?'high':'low';
+          image.onload=()=>{
+            if(!disposed&&!raf)raf=requestAnimationFrame(()=>{raf=0;drawRoll()});
+          };
           image.src=credentials[i].img;
         });
         layout();

@@ -26,6 +26,12 @@ function sceneTransition(y,endY){
   const belt=i<=3&&bounds($('#experience canvas'),i===2?hi:lo);
   const skill=(i===3||i===4)&&bounds($('.assembly canvas'),i===3?hi:lo);
   const paper=i>=4&&bounds($('.cert-roll'),i===4?hi:lo);
+  // The idle reel scales as it leaves the viewport. Project its resting
+  // dimensions so the incoming and outgoing paper share the same edges.
+  if(paper){
+    const roll=$('.cert-roll');
+    paper.w=roll.offsetWidth;paper.h=roll.offsetHeight;
+  }
   const lip=paper&&(paper.h-$('.cert-focus').offsetHeight)/2;
   const film=$('.cert-film');
   const reel=i===2&&bounds($('.reel'),lo);
@@ -128,18 +134,22 @@ function sceneTransition(y,endY){
       c.shadowColor=accent;c.shadowBlur=14;c.beginPath();
       c.moveTo(x-17*s,z-40*s);c.lineTo(x-172*s,z+32*s);c.stroke();c.restore();
     }
-    if(t<.24||t>.91)return;
-    c.save();c.globalAlpha=ease(t,.24,.39)*(1-ease(t,.73,.91));
-    for(let k=0;k<n;k++){
-      const [u,v,hot]=shape[Math.floor(k*shape.length/n)],f=k%101/101;
+    if(t<.24||t>.96)return;
+    c.save();c.globalAlpha=ease(t,.24,.39)*(1-ease(t,.79,.96));
+    // All points in a scan line share timing and rotation.
+    for(let row=0;row<101;row++){
+      const f=row/101;
       const q=ease(t,.245+.135*f,.7+.12*f),arc=sin(q*PI);
       const angle=(1-q)*(2.4+f*2),r=.04+q*.96,ca=cos(angle),sa=sin(angle);
       const px=mix(x-s*(18+154*f),skill.x,q);
-      const py=mix(z+s*(32-72*f-(k%67)),skill.y,q);
-      c.fillStyle=hot||q<.38&&k%4===0?accent:'#f3f3f2bc';
-      const size=small?1.2:1.55;
-      c.fillRect(px+(u*ca-v*sa)*r+arc*paths[k*4+3]*W*.052,
-        py+(u*sa+v*ca)*r-arc*H*(.11+.16*f),size,size);
+      for(let k=row;k<n;k+=101){
+        const [u,v,hot]=shape[Math.floor(k*shape.length/n)];
+        const py=mix(z+s*(32-72*f-(k%67)),skill.y,q);
+        c.fillStyle=hot||q<.38&&k%4===0?accent:'#f3f3f2bc';
+        const size=small?1.2:1.55;
+        c.fillRect(px+(u*ca-v*sa)*r+arc*paths[k*4+3]*W*.052,
+          py+(u*sa+v*ca)*r-arc*H*(.11+.16*f),size,size);
+      }
     }
     c.restore();
   }
@@ -211,7 +221,7 @@ function sceneTransition(y,endY){
     c.save();c.globalAlpha=1-ease(t,.3,.56);sheet(amount);c.restore();
     if(t<.09||t>.94)return;
     if(!orbit&&tries<3&&t>.12+tries*.05){orbit=sampleField();tries++}
-    c.save();c.globalAlpha=ease(t,.09,.21)*(1-ease(t,.68,.94));
+    c.save();c.globalAlpha=ease(t,.09,.21)*(1-ease(t,.76,.94));
     const size=small?1:1.45;
     for(let k=0;k<n;k++){
       const delay=k%113/113,side=k%2?1:-1,j=k*4;
@@ -228,7 +238,7 @@ function sceneTransition(y,endY){
     c.restore();
   }
   const render=[fold,scan,unroll,dissolve][i-2];
-  const duration=[1430,1590,1480,1550][i-2];
+  const duration=[1160,1320,1220,1280][i-2];
   const dust=$('#dust');
   const saved=[];
   function remember(el,...props){
@@ -243,7 +253,7 @@ function sceneTransition(y,endY){
   });
   function type(items,progress,dir){
     items.forEach((el,k)=>{
-      const offset=min(k,3)*60/duration;
+      const offset=min(k,3)*40/duration;
       const visible=ease(progress,.72+offset,.875+offset);
       el.style.opacity=visible;
       el.style.translate='0 '+(dir*(1-visible)*13)+'px';
@@ -259,7 +269,7 @@ function sceneTransition(y,endY){
     paint(time,scroll,dt){
       const t=y<endY?time:1-time;
       if(dt>0&&t>.15&&t<.84){measured++;if(dt>24)late++}
-      const out=ease(t,.025,.175),enter=ease(t,.79,.975);
+      const out=ease(t,.025,.175),enter=ease(t,.755,.965);
       layer.classList.toggle("travelling",t>.18&&t<.78);
       a.style.opacity=1-out;b.style.opacity=enter;
       if(t<.26)type(labels[0],1-t,-1);
@@ -267,9 +277,9 @@ function sceneTransition(y,endY){
       // Match viewport displacement at the handoff, then travel freely.
       const sway=sin(PI*t)**2;
       const shift=(lo-scroll)*(1-ease(t,.07,.23))+(hi-scroll)*ease(t,.73,.96);
-      const zoom=1+.04*sway;
+      const zoom=1+.028*sway;
       dust.style.translate='0 '+(-14*sin(2*PI*t)*sway)+'px';
-      layer.style.opacity=ease(t,0,.13)*(1-ease(t,.82,1));
+      layer.style.opacity=ease(t,0,.13)*(1-ease(t,.81,.985));
       c.clearRect(0,0,W,H);
       c.save();c.translate(W/2,H/2+shift);c.scale(zoom,zoom);c.translate(-W/2,-H/2);
       render(t);c.restore();

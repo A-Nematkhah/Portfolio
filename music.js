@@ -21,7 +21,7 @@ function createMusic(button){
     button.classList.toggle('needs-tap',blocked&&!playing);
   }
   function play(){
-    if(!enabled||failed||!track.paused)return;
+    if(document.hidden||!enabled||failed||!track.paused)return;
     track.play().catch(e=>{
       if(!enabled||e.name==='AbortError'||!track.paused)return;
       blocked=e.name==='NotAllowedError';
@@ -55,7 +55,7 @@ function createMusic(button){
   // Some browsers allow a wheel gesture. Avoid retrying every scroll tick.
   addEventListener('wheel',play,{once:true,passive:true});
   track.addEventListener('canplay',play,{once:true});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)play()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)track.pause();else play()});
   addEventListener('pageshow',play);
   label();
   play();

@@ -116,7 +116,11 @@ function createGallery(){
     inTransit=value;
     if(value&&live?.host===screen)live.video?.pause();
     if(!value){
-      if(live?.host===screen)live.video?.play().catch(()=>{});
+      if(live?.host===screen){
+        const rect=screen.getBoundingClientRect();
+        if(rect.bottom<=head.offsetHeight||rect.top>=innerHeight)stopPreview();
+        else live.video?.play().catch(()=>{});
+      }
       queueReview();
     }
   }
@@ -445,7 +449,7 @@ function createGallery(){
     const x=e.shiftKey&&!e.deltaX?e.deltaY:e.deltaX;
     if(e.ctrlKey||(!e.shiftKey&&Math.abs(x)<=1.5*Math.abs(e.deltaY))||list.length<2)return;
     e.preventDefault();
-    if(e.timeStamp-last>220){wheel=0;locked=false}
+    if(e.timeStamp-last>170||Math.sign(x)!==Math.sign(wheel)){wheel=0;locked=false}
     last=e.timeStamp;
     if(locked)return;
     if(Math.sign(x)!==Math.sign(wheel))wheel=0;

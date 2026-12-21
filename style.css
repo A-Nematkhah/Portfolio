@@ -589,3 +589,17 @@ html[dir=rtl] .vertical .bio .intro{font-size:min(4.85vw,2.55svh);line-height:1.
 .still #dust i{opacity:.36}
 .menu-open #dust i,body:has(dialog[open]) #dust i{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){#dust i{animation:none;opacity:.36}}
+
+/* Fit the domain controls above the fold on short laptop displays. */
+:root main>#skills.skills{min-height:100svh;scroll-margin-top:calc(-1 * var(--header))}
+@media(min-width:761px){
+  :root:not(.still) main>#skills.skills.block{
+    padding-block:max(calc(var(--header) + 18px),11svh) 3svh;
+  }
+  .skill-list button{padding-block:clamp(5px,.72svh,14px)}
+}
+@media(max-width:760px){
+  .timeline div button{min-height:42px;width:42px}
+  .domains button{min-height:48px}
+}
+html[dir=rtl] .posts h3{line-height:1.32}

@@ -53,7 +53,7 @@ function makeField(detail=1) {
   }
   function resize(width,height,storage) {
     w=width;h=height;
-    screen=storage||new Uint32Array(w*h);
+    screen=storage||(screen?.length===w*h?screen:new Uint32Array(w*h));
     if(level?.length!==w*h+w+2)level=new Float32Array(w*h+w+2);
   }
   let target,arm,stacked=false,rtl=false,topGap=0;
@@ -112,7 +112,7 @@ function makeField(detail=1) {
         y=centerY+r*(ty+35*breeze*s1-14*drift*s0);
         light=gain*target[k+3]*(1+breeze*(.85*s0+.4*s1));
       }
-      if(q>0){
+      if(q>0&&open<1){
         // The base materialises before the wrist and the gripper.
         const a=arm[k],b=arm[k+1],c=arm[k+2],dust=arm[k+4];
 
@@ -137,7 +137,12 @@ function makeField(detail=1) {
           light=(light+f*(endLight-light))*(1-weight)+weight*robotGain*pts[i+3]*.86;
         }
       }
-      if(release>0){
+      // Fully opened strands no longer depend on the arm or orbit.
+      if(open===1){
+        x=w*(1.04*strands[j]-.02);
+        y=horizon+breadth*(ctw*strands[j+1]+stw*strands[j+2]+strands[j+3]*.10*s0);
+        light=waveGain*strands[j+4];
+      }else if(release>0){
         // Pull from the gripper to the base, trace the orange workplane,
         // then unfurl that orbit into the wave above the qualifications.
         const f=smooth((release-.17*cap01(.51-arm[k]/540)-.058*seed)/.35);
